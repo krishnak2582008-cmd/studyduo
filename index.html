@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05050A">
+<title>StudyDuo — Private Study &amp; Watch Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans','system-ui','sans-serif'], mono: ['JetBrains Mono','monospace'] } } } };
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+  :root, [data-theme="cyber"] {
+    --bg-base:#05050A; --accent:#A855F7; --accent2:#06B6D4;
+    --accent-glow:rgba(168,85,247,.55); --accent2-glow:rgba(6,182,212,.45);
+    --glass:rgba(22,18,40,.58); --glass-border:rgba(255,255,255,.10); --text:#EEEBFF; --muted:#9d98bd;
+  }
+  [data-theme="blackred"] {
+    --bg-base:#000000; --accent:#DC2626; --accent2:#E50914;
+    --accent-glow:rgba(239,68,68,.55); --accent2-glow:rgba(229,9,20,.40);
+    --glass:rgba(24,6,6,.62); --glass-border:rgba(255,255,255,.10); --text:#FFEFEC; --muted:#b39893;
+  }
+  [data-theme="gold"] {
+    --bg-base:#090204; --accent:#E50914; --accent2:#F59E0B;
+    --accent-glow:rgba(229,9,20,.52); --accent2-glow:rgba(245,158,11,.40);
+    --glass:rgba(30,10,12,.62); --glass-border:rgba(255,255,255,.10); --text:#FFF3E8; --muted:#bba58f;
+  }
+  [data-theme="emerald"] {
+    --bg-base:#040D0A; --accent:#10B981; --accent2:#14B8A6;
+    --accent-glow:rgba(16,185,129,.50); --accent2-glow:rgba(20,184,166,.42);
+    --glass:rgba(8,28,22,.60); --glass-border:rgba(255,255,255,.10); --text:#E9FFF7; --muted:#8fb5a8;
+  }
+  * { -webkit-tap-highlight-color: transparent; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    margin:0; overflow:hidden; color:var(--text); font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 560px at 8% -12%, var(--accent-glow), transparent 62%),
+      radial-gradient(900px 520px at 108% 8%, var(--accent2-glow), transparent 60%),
+      var(--bg-base);
+    background-attachment:fixed; transition:background .5s ease;
+  }
+  body.no-scroll { overflow:hidden; }
+  .hidden { display:none !important; }
+  .muted { color:var(--muted); }
+  .mono { font-family:'JetBrains Mono',monospace; }
+  .glass { background:var(--glass); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border:1px solid var(--glass-border); border-radius:20px; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  .glass-bar { background:var(--glass); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border-bottom:1px solid var(--glass-border); }
+  .overlay-full { position:fixed; inset:0; z-index:300; display:grid; place-items:center; padding:16px; overflow-y:auto;
+    background:radial-gradient(900px 500px at 50% 0%, var(--accent-glow), transparent 65%), rgba(0,0,0,.8); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+  .logo { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; color:#fff; flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 28px var(--accent-glow); }
+  .logo.sm { width:32px; height:32px; border-radius:10px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:700; font-size:13px; padding:.6rem 1rem; border-radius:13px;
+    border:1px solid var(--glass-border); color:var(--text); background:rgba(255,255,255,.07); cursor:pointer; transition:transform .15s, filter .2s, background .2s; font-family:inherit; }
+  .btn:hover { background:rgba(255,255,255,.13); }
+  .btn:active { transform:scale(.97); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-primary { border:none; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 22px var(--accent-glow); }
+  .btn-primary:hover { background:linear-gradient(135deg,var(--accent),var(--accent2)); filter:brightness(1.12); }
+  .btn.sm { padding:.4rem .7rem; font-size:12px; border-radius:10px; }
+  .ibtn { width:36px; height:36px; flex:none; display:inline-grid; place-items:center; border-radius:999px; color:#fff; cursor:pointer; font-size:13px; font-weight:800; font-family:inherit;
+    background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.16); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); transition:transform .15s, background .2s, box-shadow .2s; }
+  .ibtn:hover { background:rgba(255,255,255,.16); }
+  .ibtn:active { transform:scale(.92); }
+  .ibtn.on { background:var(--accent); box-shadow:0 0 16px var(--accent-glow); border-color:transparent; }
+  .ibtn.off { background:rgba(220,38,38,.85); border-color:transparent; }
+  .ibtn.glow { box-shadow:0 0 16px var(--accent2-glow); border-color:var(--accent2); }
+  .ebtn { width:40px; height:40px; flex:none; border-radius:999px; font-size:19px; display:grid; place-items:center; cursor:pointer; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.14); transition:transform .15s; }
+  .ebtn:hover { transform:scale(1.18); }
+  .ebtn:active { transform:scale(.9); }
+  .tab { padding:.5rem .85rem; border-radius:999px; font-weight:700; font-size:13px; color:var(--muted); cursor:pointer; white-space:nowrap; flex:none;
+    background:rgba(255,255,255,.05); border:1px solid transparent; display:inline-flex; align-items:center; gap:6px; font-family:inherit; }
+  .tab.active { color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 16px var(--accent-glow); }
+  .field { width:100%; background:rgba(255,255,255,.06); border:1px solid var(--glass-border); border-radius:13px; padding:.65rem .85rem; color:var(--text); outline:none; font-size:16px; font-family:inherit; }
+  .field::placeholder { color:var(--muted); }
+  .field:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+  select.field { appearance:auto; }
+  select.field option { color:#111; }
+  textarea.field { resize:none; line-height:1.55; }
+  .shield { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; color:#eafff6; background:rgba(0,0,0,.5);
+    border:1px solid var(--accent2); box-shadow:0 0 14px var(--accent2-glow), inset 0 0 10px var(--accent2-glow); white-space:nowrap; }
+  .shield svg { color:var(--accent2); }
+  .warn { font-size:12px; line-height:1.45; padding:.6rem .8rem; border-radius:12px; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.4); color:#fde7b0; }
+  .seg { display:inline-flex; padding:3px; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid var(--glass-border); }
+  .seg button { padding:6px 12px; border-radius:999px; font-size:12px; font-weight:800; color:var(--muted); background:transparent; border:none; cursor:pointer; display:inline-flex; gap:6px; align-items:center; font-family:inherit; }
+  .seg button.active { color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 14px var(--accent-glow); }
+  .theme-pill { display:inline-flex; gap:2px; padding:3px; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid var(--glass-border); }
+  .theme-pill button { display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border-radius:999px; font-size:12px; font-weight:700; color:var(--muted); background:transparent; border:none; cursor:pointer; font-family:inherit; }
+  .theme-pill button.active { background:rgba(255,255,255,.16); color:#fff; }
+  .theme-pill .sw { width:14px; height:14px; border-radius:50%; box-shadow:0 0 8px rgba(255,255,255,.25); }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(0,0,0,.45); border:1px solid var(--glass-border); }
+  .lockbadge { display:none; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; color:#fff; background:var(--accent); box-shadow:0 0 18px var(--accent-glow); animation:pulse 2s infinite; }
+  body.lockin .lockbadge { display:inline-flex; }
+  @keyframes pulse { 50% { box-shadow:0 0 30px var(--accent-glow); opacity:.85; } }
+  .no-sb { scrollbar-width:none; } .no-sb::-webkit-scrollbar { display:none; }
+  ::-webkit-scrollbar { width:8px; height:8px; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.16); border-radius:8px; }
+  #ambilight { position:absolute; inset:-3%; border-radius:48px; pointer-events:none; z-index:0; filter:blur(50px);
+    background:radial-gradient(60% 60% at 25% 40%, var(--accent-glow), transparent 70%), radial-gradient(60% 60% at 78% 62%, var(--accent2-glow), transparent 70%); animation:ambi 6.5s ease-in-out infinite; }
+  @keyframes ambi { 0%,100% { opacity:.5; transform:scale(.98); } 50% { opacity:.95; transform:scale(1.03); } }
+  body.lockin #ambilight { opacity:.12 !important; animation:none; }
+  /* panes */
+  .pane { display:none; flex-direction:column; gap:12px; padding:14px; min-height:0; }
+  .pane.active { display:flex; }
+  #pane-media:not(.active) { display:flex; position:fixed; left:-12000px; top:0; width:min(960px,100vw); opacity:0; pointer-events:none; }
+  .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .tgroup { display:flex; align-items:center; gap:6px; padding:4px; border-radius:999px; background:rgba(0,0,0,.28); border:1px solid var(--glass-border); }
+  .sw-col { width:22px; height:22px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .sw-col.on { border-color:#fff; box-shadow:0 0 10px rgba(255,255,255,.5); }
+  .sz { display:block; border-radius:50%; background:#fff; }
+  .board-wrap { width:min(100%, calc((100dvh - 270px) * 1.7778)); aspect-ratio:16/9; margin:0 auto; border-radius:16px; overflow:hidden; border:1px solid var(--glass-border);
+    background-color:rgba(0,0,0,.35); background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px); background-size:40px 40px; }
+  #wb { width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  .mono-ta { font-family:'JetBrains Mono',monospace; font-size:14px; tab-size:4; white-space:pre; overflow:auto; }
+  .md { padding:.8rem 1rem; border-radius:13px; overflow:auto; background:rgba(255,255,255,.05); border:1px solid var(--glass-border); line-height:1.6; font-size:15px; }
+  .md h1 { font-size:1.6em; font-weight:800; margin:.3em 0; } .md h2 { font-size:1.35em; font-weight:800; margin:.4em 0; } .md h3 { font-size:1.15em; font-weight:700; margin:.4em 0; }
+  .md ul { list-style:disc; padding-left:1.4em; } .md ol { list-style:decimal; padding-left:1.4em; } .md p { margin:.4em 0; }
+  .md code { font-family:'JetBrains Mono',monospace; background:rgba(255,255,255,.1); padding:1px 5px; border-radius:6px; font-size:.9em; }
+  .md pre { background:rgba(0,0,0,.4); padding:.7rem; border-radius:10px; overflow:auto; } .md pre code { background:none; padding:0; }
+  .md a { color:var(--accent2); text-decoration:underline; } .md blockquote { border-left:3px solid var(--accent); padding-left:.8em; color:var(--muted); }
+  .pdf-wrap { flex:1; min-height:300px; max-height:calc(100dvh - 300px); overflow:auto; border-radius:14px; background:rgba(0,0,0,.35); border:1px solid var(--glass-border); text-align:center; padding:10px; }
+  #pdf-cv { max-width:none; border-radius:6px; box-shadow:0 6px 30px rgba(0,0,0,.5); background:#fff; }
+  .fc-card { min-height:210px; display:grid; place-items:center; text-align:center; padding:1.5rem; border-radius:22px; cursor:pointer; user-select:none;
+    background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.03)); border:1px solid var(--glass-border); box-shadow:0 0 30px var(--accent-glow) inset; }
+  .fc-card.back { box-shadow:0 0 30px var(--accent2-glow) inset; }
+  .fc-card.flipanim { animation:flipc .35s ease; }
+  @keyframes flipc { 0% { transform:rotateY(90deg); opacity:.2; } 100% { transform:none; opacity:1; } }
+  .fc-item { display:flex; align-items:center; gap:8px; padding:.45rem .6rem; border-radius:11px; background:rgba(255,255,255,.05); border:1px solid transparent; cursor:pointer; font-size:13px; }
+  .fc-item.cur { border-color:var(--accent); }
+  .dot { width:9px; height:9px; border-radius:50%; flex:none; }
+  .dot.wait { background:#F59E0B; box-shadow:0 0 10px #F59E0B; animation:blink 1.4s infinite; } .dot.ok { background:#22c55e; box-shadow:0 0 10px #22c55e; } .dot.off { background:#ef4444; box-shadow:0 0 10px #ef4444; }
+  @keyframes blink { 50% { opacity:.35; } }
+  .td-item { display:flex; align-items:center; gap:10px; padding:.6rem .8rem; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid var(--glass-border); }
+  .td-item.done .td-text { text-decoration:line-through; opacity:.55; }
+  .td-chk { width:22px; height:22px; border-radius:7px; border:2px solid var(--glass-border); display:grid; place-items:center; cursor:pointer; flex:none; background:transparent; color:#fff; }
+  .td-item.done .td-chk { background:var(--accent); border-color:transparent; }
+  .badge { font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; color:#fff; white-space:nowrap; }
+  .bar { height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; } .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s; }
+  .digits { font-family:'JetBrains Mono',monospace; font-weight:600; font-size:clamp(46px,11vw,96px); line-height:1; letter-spacing:-.02em; text-shadow:0 0 30px var(--accent-glow); }
+  .digits small { font-size:.4em; opacity:.6; }
+  .hist-item { padding:.65rem .8rem; border-radius:13px; background:rgba(255,255,255,.05); border:1px solid var(--glass-border); }
+  .stat { padding:.7rem .9rem; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid var(--glass-border); }
+  .dropzone { border:2px dashed var(--glass-border); border-radius:18px; padding:1.3rem; text-align:center; transition:border-color .2s, background .2s; }
+  .dropzone.drag { border-color:var(--accent); background:rgba(255,255,255,.06); }
+  /* theater */
+  #theater-stage { position:relative; z-index:1; width:100%; aspect-ratio:16/9; background:#000; border-radius:20px; overflow:hidden; border:1px solid var(--glass-border); isolation:isolate; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  #theater-stage:fullscreen { width:100vw; height:100dvh; aspect-ratio:auto; border-radius:0; border:none; }
+  #theater-stage:-webkit-full-screen { width:100vw; height:100vh; aspect-ratio:auto; border-radius:0; border:none; }
+  #theater-stage.pseudo-fs { position:fixed; inset:0; width:100vw; height:100dvh; aspect-ratio:auto; border-radius:0; border:none; z-index:250; }
+  .layer { position:absolute; inset:0; background:#000; }
+  .layer iframe, .layer video { width:100%; height:100%; display:block; border:0; }
+  .layer video { object-fit:contain; background:#000; }
+  .ov { position:absolute; z-index:20; }
+  .shake { animation:shake .65s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake { 10%,90% { transform:translate3d(-2px,0,0); } 20%,80% { transform:translate3d(4px,0,0); } 30%,50%,70% { transform:translate3d(-7px,0,0); } 40%,60% { transform:translate3d(7px,0,0); } }
+  .qitem { display:flex; align-items:center; gap:10px; padding:.5rem .7rem; border-radius:12px; cursor:pointer; background:rgba(255,255,255,.05); border:1px solid transparent; }
+  .qitem:hover { background:rgba(255,255,255,.1); } .qitem.cur { border-color:var(--accent); box-shadow:0 0 14px var(--accent-glow); }
+  /* floating overlays root (moves into the stage in fullscreen) */
+  #ov-root { position:fixed; inset:0; pointer-events:none; z-index:200; overflow:hidden; }
+  #theater-stage #ov-root { position:absolute; z-index:60; }
+  #emoji-layer { position:absolute; inset:0; overflow:hidden; }
+  .emo { position:absolute; bottom:-12px; animation:floatUp var(--dur) ease-out forwards; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+  @keyframes floatUp { 0% { transform:translate(0,0) scale(.5); opacity:0; } 12% { opacity:1; } 100% { transform:translate(var(--dx), var(--rise)) scale(1.35); opacity:0; } }
+  #float-chat { position:absolute; left:12px; bottom:116px; display:none; flex-direction:column; gap:8px; max-width:min(72%,420px); }
+  body.watch #float-chat, body.fs-on #float-chat, body.float-on #float-chat, body.lockin #float-chat { display:flex; }
+  .fcard { animation:fcard 8s ease forwards; }
+  @keyframes fcard { 0% { opacity:0; transform:translateY(14px); } 6% { opacity:1; transform:translateY(0); } 80% { opacity:1; transform:translateY(-22px); } 100% { opacity:0; transform:translateY(-46px); } }
+  .quick { position:absolute; left:50%; bottom:58px; transform:translateX(-50%); width:min(520px,90%); display:flex; gap:8px; padding:8px; border-radius:18px; opacity:0; pointer-events:none; transition:opacity .25s;
+    background:rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.15); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+  .quick.show { opacity:1; pointer-events:auto; }
+  #toast-host { position:absolute; top:64px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:8px; align-items:center; z-index:70; }
+  .toast { padding:.55rem 1rem; border-radius:14px; font-size:13px; font-weight:600; color:#fff; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.18); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    animation:toastIn .3s ease; transition:opacity .4s; text-align:center; max-width:88vw; }
+  .toast.glow { border-color:var(--accent); box-shadow:0 0 26px var(--accent-glow); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+  .bubble { position:absolute; width:150px; aspect-ratio:4/3; border-radius:18px; overflow:hidden; touch-action:none; cursor:grab; pointer-events:auto; background:#0b0b10;
+    border:2px solid var(--accent); box-shadow:0 0 22px var(--accent-glow), 0 8px 24px rgba(0,0,0,.6); }
+  .bubble:active { cursor:grabbing; }
+  .bubble video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  #me-video { transform:scaleX(-1); }
+  .bubble .bav { position:absolute; inset:0; display:none; place-items:center; font-size:34px; font-weight:800; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+  .bubble.novid .bav { display:grid; }
+  .bubble .blabel { position:absolute; left:6px; bottom:5px; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; background:rgba(0,0,0,.6); }
+  .bubble .bbadge { position:absolute; right:6px; top:5px; font-size:11px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.6); }
+  @media (max-width:640px) { .bubble { width:104px; } .ebtn { width:34px; height:34px; font-size:17px; } }
+  /* chat */
+  .msg { max-width:88%; padding:.5rem .8rem; border-radius:16px; font-size:14px; line-height:1.4; word-break:break-word; }
+  .msg-me { align-self:flex-end; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-bottom-right-radius:5px; }
+  .msg-them { align-self:flex-start; background:rgba(255,255,255,.09); border-bottom-left-radius:5px; }
+  .msg-sys { align-self:center; font-size:11px; color:var(--muted); }
+  .msg-name { font-size:10px; font-weight:700; opacity:.75; margin-bottom:1px; }
+  /* lock-in mode: strip the chrome */
+  body.lockin .lk-hide { display:none !important; }
+  body.lockin #sidebar { display:none; }
+  body.lockin.chat-open #sidebar { display:flex; position:fixed; right:12px; bottom:76px; width:min(360px,92vw); max-height:68dvh; z-index:180; }
+  body.lockin.chat-open #sidebar .lk-side-hide { display:none; }
+  #lockin-fab { display:none; position:fixed; right:14px; bottom:14px; z-index:190; width:52px; height:52px; border-radius:50%; place-items:center; color:#fff; border:none; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 24px var(--accent-glow); }
+  body.lockin #lockin-fab { display:grid; }
+  #lockin-fab .ub { position:absolute; top:-2px; right:-2px; min-width:18px; height:18px; border-radius:99px; background:#ef4444; font-size:11px; font-weight:800; display:none; place-items:center; padding:0 4px; }
+</style>
+</head>
+<body>
+
+<!-- ============ AUDIO UNLOCK ============ -->
+<div id="unlock" class="overlay-full">
+  <div class="glass w-full max-w-md p-8 text-center space-y-5">
+    <div class="logo mx-auto" style="width:64px;height:64px;border-radius:20px"><i data-lucide="graduation-cap" class="w-8 h-8"></i></div>
+    <div>
+      <h1 class="text-3xl font-extrabold tracking-tight">StudyDuo</h1>
+      <p class="muted mt-1 text-sm">A private 1-on-1 room to study and watch together. Encrypted sync, peer-to-peer media, no accounts.</p>
+    </div>
+    <button id="btn-unlock" class="btn btn-primary w-full" style="padding:1rem"><i data-lucide="volume-2" class="w-5 h-5"></i>Enter Private Room &amp; Unmute</button>
+    <span class="shield mx-auto"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>E2EE • P2P Private</span>
+  </div>
+</div>
+
+<!-- ============ LOBBY ============ -->
+<div id="lobby" class="overlay-full hidden">
+  <div class="glass w-full max-w-md p-6 space-y-4">
+    <div class="flex items-center gap-3">
+      <div class="logo"><i data-lucide="lock-keyhole" class="w-5 h-5"></i></div>
+      <div><h2 class="text-xl font-extrabold leading-tight">Private Room</h2><p class="muted text-xs">Room ID + 4-digit PIN. Locks at 2 people.</p></div>
+    </div>
+    <div id="env-warn" class="warn hidden"></div>
+    <input id="in-name" class="field" placeholder="Your name" maxlength="20" autocomplete="off">
+    <div class="flex gap-2">
+      <button id="tab-create" class="tab active"><i data-lucide="plus-circle" class="w-4 h-4"></i>Create room</button>
+      <button id="tab-join" class="tab"><i data-lucide="log-in" class="w-4 h-4"></i>Join room</button>
+    </div>
+    <div id="pane-create" class="space-y-3">
+      <p class="muted text-sm">We generate a random Room ID and a 4-digit PIN. Send both to your friend. The PIN is the encryption key and never leaves your device.</p>
+      <button id="btn-create" class="btn btn-primary w-full"><i data-lucide="sparkles" class="w-4 h-4"></i>Create private room</button>
+    </div>
+    <div id="pane-join" class="space-y-3 hidden">
+      <input id="in-room" class="field mono uppercase tracking-widest" placeholder="ROOM ID" maxlength="6" autocomplete="off" autocapitalize="characters">
+      <input id="in-pin" class="field mono" style="letter-spacing:.5em" placeholder="PIN" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+      <button id="btn-join" class="btn btn-primary w-full"><i data-lucide="door-open" class="w-4 h-4"></i>Join room</button>
+    </div>
+    <p id="lobby-err" class="text-sm hidden" style="color:#fca5a5"></p>
+    <p id="lobby-busy" class="text-sm hidden muted">Connecting…</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden flex-col" style="height:100dvh">
+  <header class="glass-bar flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 lg:px-5 py-2" style="flex:none">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="logo sm"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+      <span class="font-extrabold tracking-tight">StudyDuo</span>
+      <span class="shield hidden xl:inline-flex lk-hide"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>E2EE • P2P Private</span>
+    </div>
+    <div class="seg lk-hide" role="group" aria-label="Room mode">
+      <button data-mode="study" class="active"><i data-lucide="book-open" class="w-4 h-4"></i>Study Mode</button>
+      <button data-mode="watch"><i data-lucide="popcorn" class="w-4 h-4"></i>Watch Party</button>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap justify-end">
+      <span id="sw-chip" class="chip hidden mono" title="Shared stopwatch"><i data-lucide="timer" class="w-3.5 h-3.5"></i><span id="sw-chip-t">00:00:00</span></span>
+      <span class="lockbadge"><i data-lucide="target" class="w-3.5 h-3.5"></i>LOCK-IN ACTIVE</span>
+      <button id="btn-lockin" class="btn sm" title="Hide distractions"><i data-lucide="focus" class="w-4 h-4"></i><span id="lockin-txt">Lock-In Mode: OFF</span></button>
+      <div class="theme-pill lk-hide" role="group" aria-label="Theme">
+        <button data-theme-btn="cyber" title="Cyberpunk Neon"><span class="sw" style="background:linear-gradient(135deg,#A855F7,#06B6D4)"></span><span class="hidden 2xl:inline">Neon</span></button>
+        <button data-theme-btn="blackred" title="Black-Red Cinema"><span class="sw" style="background:linear-gradient(135deg,#000,#DC2626)"></span><span class="hidden 2xl:inline">Black-Red</span></button>
+        <button data-theme-btn="gold" title="Crimson Gold"><span class="sw" style="background:linear-gradient(135deg,#E50914,#F59E0B)"></span><span class="hidden 2xl:inline">Gold</span></button>
+        <button data-theme-btn="emerald" title="Aurora Emerald"><span class="sw" style="background:linear-gradient(135deg,#10B981,#14B8A6)"></span><span class="hidden 2xl:inline">Aurora</span></button>
+      </div>
+      <button id="btn-leave" class="ibtn" title="Leave room"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col lg:flex-row gap-4 p-3 lg:p-4 overflow-y-auto lg:overflow-hidden" style="min-height:0">
+
+    <section id="work" class="relative flex-1 flex flex-col" style="min-width:0;min-height:0">
+      <div id="ambilight"></div>
+      <div class="glass relative flex flex-col" style="z-index:1;flex:1;min-height:0;overflow:hidden">
+        <nav id="tabs" class="flex gap-2 p-3 overflow-x-auto no-sb" style="flex:none;border-bottom:1px solid var(--glass-border)">
+          <button class="tab active" data-tab="board"><i data-lucide="pen-tool" class="w-4 h-4"></i>Board</button>
+          <button class="tab" data-tab="notes"><i data-lucide="sticky-note" class="w-4 h-4"></i>Notes</button>
+          <button class="tab" data-tab="pdf"><i data-lucide="file-text" class="w-4 h-4"></i>PDF</button>
+          <button class="tab" data-tab="code"><i data-lucide="code" class="w-4 h-4"></i>Code</button>
+          <button class="tab" data-tab="cards"><i data-lucide="layers" class="w-4 h-4"></i>Flashcards</button>
+          <button class="tab" data-tab="todo"><i data-lucide="list-checks" class="w-4 h-4"></i>To-do</button>
+          <button class="tab" data-tab="timer"><i data-lucide="timer" class="w-4 h-4"></i>Stopwatch</button>
+          <button class="tab" data-tab="media"><i data-lucide="tv" class="w-4 h-4"></i>Videos</button>
+          <button class="tab" data-tab="history"><i data-lucide="history" class="w-4 h-4"></i>History</button>
+        </nav>
+        <div id="panes" style="flex:1;min-height:0;overflow-y:auto">
+
+          <!-- BOARD -->
+          <div id="pane-board" class="pane active">
+            <div class="toolbar">
+              <div class="tgroup">
+                <button class="ibtn on" data-tool="pen" title="Pen"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button class="ibtn" data-tool="hl" title="Highlighter"><i data-lucide="highlighter" class="w-4 h-4"></i></button>
+                <button class="ibtn" data-tool="eraser" title="Eraser"><i data-lucide="eraser" class="w-4 h-4"></i></button>
+              </div>
+              <div class="tgroup" id="swatches"></div>
+              <div class="tgroup">
+                <button class="ibtn" data-size="3" title="Thin"><span class="sz" style="width:4px;height:4px"></span></button>
+                <button class="ibtn on" data-size="6" title="Medium"><span class="sz" style="width:8px;height:8px"></span></button>
+                <button class="ibtn" data-size="12" title="Thick"><span class="sz" style="width:14px;height:14px"></span></button>
+              </div>
+              <div class="tgroup ml-auto">
+                <button id="wb-undo" class="ibtn" title="Undo my last stroke"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+                <button id="wb-clear" class="ibtn" title="Clear the board"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+            <div class="board-wrap"><canvas id="wb" width="1600" height="900"></canvas></div>
+          </div>
+
+          <!-- NOTES -->
+          <div id="pane-notes" class="pane">
+            <div class="toolbar">
+              <div class="tgroup">
+                <button class="ibtn" data-md="bold" title="Bold"><b>B</b></button>
+                <button class="ibtn" data-md="italic" title="Italic"><i style="font-family:serif">I</i></button>
+                <button class="ibtn" data-md="h" title="Heading">H</button>
+                <button class="ibtn" data-md="ul" title="Bullet list">•</button>
+                <button class="ibtn" data-md="check" title="Checkbox">☐</button>
+                <button class="ibtn" data-md="code" title="Code block">&lt;/&gt;</button>
+                <button class="ibtn" data-md="link" title="Link"><i data-lucide="link" class="w-4 h-4"></i></button>
+              </div>
+              <button id="notes-pv-btn" class="btn sm"><i data-lucide="eye" class="w-4 h-4"></i>Preview</button>
+              <span id="notes-count" class="muted text-xs mono">0 words · 0 chars</span>
+              <div class="tgroup ml-auto" style="border-radius:14px;padding:4px 6px">
+                <button id="notes-snap" class="btn sm"><i data-lucide="camera" class="w-4 h-4"></i>Save snapshot</button>
+                <button id="notes-md" class="btn sm">.md</button>
+                <button id="notes-txt" class="btn sm">.txt</button>
+              </div>
+            </div>
+            <div id="notes-grid" class="grid grid-cols-1 gap-3">
+              <textarea id="notes-ta" class="field" style="min-height:min(60dvh,520px)" maxlength="60000" placeholder="Shared notes. Both of you can type here. Markdown works: # heading, **bold**, - list"></textarea>
+              <div id="notes-pv" class="md hidden" style="min-height:min(60dvh,520px)"></div>
+            </div>
+          </div>
+
+          <!-- PDF -->
+          <div id="pane-pdf" class="pane">
+            <div class="toolbar">
+              <label class="btn sm" style="cursor:pointer"><i data-lucide="folder-open" class="w-4 h-4"></i>Open PDF<input id="pdf-file" type="file" accept="application/pdf,.pdf" class="hidden"></label>
+              <div class="tgroup">
+                <button id="pdf-prev" class="ibtn" title="Previous page"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <input id="pdf-num" class="field mono" style="width:60px;padding:.3rem .4rem;text-align:center;font-size:14px" inputmode="numeric" value="1">
+                <span id="pdf-total" class="muted text-sm mono">/ –</span>
+                <button id="pdf-next" class="ibtn" title="Next page"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+              <div class="tgroup">
+                <button id="pdf-zout" class="ibtn" title="Zoom out"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+                <button id="pdf-fit" class="ibtn" title="Fit width"><i data-lucide="scan" class="w-4 h-4"></i></button>
+                <button id="pdf-zin" class="ibtn" title="Zoom in"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+              </div>
+              <label class="chip" style="cursor:pointer"><input id="pdf-follow" type="checkbox" checked>Follow partner's page</label>
+              <button id="pdf-jump" class="btn sm" title="Jump to the page your partner is on"><i data-lucide="locate-fixed" class="w-4 h-4"></i><span id="pdf-jump-t">Partner: –</span></button>
+            </div>
+            <div class="muted text-xs">Both of you should open the same PDF from your own device. Only the page number is synced; the file never leaves your computer.</div>
+            <div id="pdf-wrap" class="pdf-wrap"><div id="pdf-empty" class="muted" style="padding:60px 10px">Open a PDF or textbook to start reading together.</div><canvas id="pdf-cv" class="hidden"></canvas></div>
+          </div>
+
+          <!-- CODE -->
+          <div id="pane-code" class="pane">
+            <div class="toolbar">
+              <select id="code-lang" class="field" style="width:auto;padding:.45rem .7rem;font-size:14px">
+                <option value="py">Python</option><option value="js">JavaScript</option><option value="cpp">C++</option>
+                <option value="sql">SQL</option><option value="html">HTML/CSS</option><option value="txt">Plain Text</option>
+              </select>
+              <span id="code-count" class="muted text-xs mono">1 line</span>
+              <button id="code-export" class="btn sm ml-auto"><i data-lucide="download" class="w-4 h-4"></i>Export file</button>
+            </div>
+            <textarea id="code-ta" class="field mono-ta" style="min-height:min(62dvh,540px)" maxlength="40000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="# Shared code scratchpad. Tab inserts spaces."></textarea>
+          </div>
+
+          <!-- FLASHCARDS -->
+          <div id="pane-cards" class="pane">
+            <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span id="fc-stats" class="muted text-sm">No cards yet</span>
+                  <div class="bar" style="width:140px"><i id="fc-bar"></i></div>
+                </div>
+                <div id="fc-card" class="fc-card"><div><p id="fc-label" class="muted text-xs font-bold uppercase tracking-wider mb-2">Question</p><p id="fc-text" class="text-2xl font-bold" style="word-break:break-word">Add your first card →</p></div></div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                  <button id="fc-prev" class="btn"><i data-lucide="chevron-left" class="w-4 h-4"></i>Prev</button>
+                  <button id="fc-flip" class="btn btn-primary"><i data-lucide="rotate-3d" class="w-4 h-4"></i>Flip</button>
+                  <button id="fc-next" class="btn">Next<i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                  <button id="fc-master" class="btn" style="border-color:#22c55e"><i data-lucide="check-circle-2" class="w-4 h-4"></i>Mastered</button>
+                  <button id="fc-review" class="btn" style="border-color:#F59E0B"><i data-lucide="repeat" class="w-4 h-4"></i>Needs Review</button>
+                  <button id="fc-del" class="btn"><i data-lucide="trash-2" class="w-4 h-4"></i>Delete</button>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div class="space-y-2">
+                  <input id="fc-front" class="field" placeholder="Front (question)" maxlength="300" autocomplete="off">
+                  <input id="fc-back" class="field" placeholder="Back (answer)" maxlength="500" autocomplete="off">
+                  <button id="fc-add" class="btn btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Add card</button>
+                </div>
+                <div id="fc-list" class="space-y-2" style="max-height:320px;overflow-y:auto"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TODO -->
+          <div id="pane-todo" class="pane">
+            <form id="td-form" class="flex gap-2" autocomplete="off">
+              <input id="td-input" class="field" placeholder="Add a study task…" maxlength="200" autocomplete="off">
+              <button class="btn btn-primary" type="submit"><i data-lucide="plus" class="w-4 h-4"></i>Add</button>
+            </form>
+            <div class="flex items-center gap-3"><div class="bar" style="flex:1"><i id="td-bar"></i></div><span id="td-prog" class="muted text-xs mono">0/0</span>
+              <button id="td-clear" class="btn sm">Clear done</button></div>
+            <div id="td-list" class="space-y-2"></div>
+          </div>
+
+          <!-- STOPWATCH -->
+          <div id="pane-timer" class="pane">
+            <div class="text-center space-y-4 py-2">
+              <p class="muted text-xs font-bold uppercase tracking-wider">Shared stopwatch</p>
+              <div class="digits"><span id="sw-main">00:00:00</span><small id="sw-ms">.0</small></div>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <button id="sw-toggle" class="btn btn-primary" style="min-width:120px"><i data-lucide="play" class="w-4 h-4"></i><span>Start</span></button>
+                <button id="sw-lap" class="btn"><i data-lucide="flag" class="w-4 h-4"></i>Lap</button>
+                <button id="sw-reset" class="btn"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Reset</button>
+              </div>
+              <div class="flex flex-wrap gap-3 justify-center items-center">
+                <label class="chip" style="cursor:pointer"><input id="sw-chime" type="checkbox" checked>Soft chime on actions</label>
+                <label class="chip">Chime every
+                  <select id="sw-every" class="field" style="width:auto;padding:.15rem .4rem;font-size:12px">
+                    <option value="0">off</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option><option value="60">60 min</option>
+                  </select></label>
+              </div>
+            </div>
+            <div><p class="muted text-xs font-bold uppercase tracking-wider mb-2">Laps &amp; checkpoints</p><div id="sw-laps" class="space-y-2"></div></div>
+          </div>
+
+          <!-- MEDIA -->
+          <div id="pane-media" class="pane">
+            <div id="theater-stage">
+              <div id="layer-idle" class="layer" style="display:grid;place-items:center;text-align:center;background:radial-gradient(500px 260px at 50% 50%,var(--accent-glow),#000 70%)">
+                <div style="padding:16px"><div class="logo mx-auto mb-3" style="width:56px;height:56px"><i data-lucide="popcorn" class="w-7 h-7"></i></div>
+                  <p class="font-bold text-lg">Theater is ready</p><p class="muted text-sm mt-1">Pick a source below: YouTube, a local file, or share a tab.</p></div>
+              </div>
+              <div id="layer-yt" class="layer hidden"><div id="yt-player"></div></div>
+              <div id="layer-local" class="layer hidden">
+                <video id="local-video" playsinline controls preload="auto"></video>
+                <div id="audio-art" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(400px 240px at 50% 50%,var(--accent-glow),transparent 70%)"><i data-lucide="music-4" style="width:72px;height:72px;color:var(--accent2)"></i></div>
+              </div>
+              <div id="layer-remote" class="layer hidden">
+                <video id="remote-video" playsinline autoplay></video>
+                <div class="ov" style="left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center">
+                  <button id="btn-remote-toggle" class="ibtn" title="Play / pause stream"><i data-lucide="play-circle" class="w-5 h-5"></i></button>
+                  <span class="shield" id="remote-label">Watching friend's stream</span>
+                </div>
+              </div>
+              <div id="drop-hint" class="ov hidden" style="inset:0;place-items:center;background:rgba(0,0,0,.65);border:2px dashed var(--accent);border-radius:20px;display:grid;z-index:40;pointer-events:none"><p class="font-extrabold text-xl">Drop your movie or song</p></div>
+              <div class="ov" style="top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none">
+                <span class="shield" style="pointer-events:auto"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>E2EE • P2P Private</span></span>
+                <div class="flex flex-wrap justify-end gap-2" style="pointer-events:auto">
+                  <button class="ibtn" data-act="mic" title="Mic on / off"><i data-lucide="mic-off" class="w-4 h-4"></i></button>
+                  <button class="ibtn" data-act="cam" title="Camera on / off"><i data-lucide="video-off" class="w-4 h-4"></i></button>
+                  <button class="ibtn glow" data-act="nudge" title="Ping friend"><i data-lucide="zap" class="w-4 h-4"></i></button>
+                  <button class="ibtn" data-act="float" title="Floating chat / quick reply (Enter)"><i data-lucide="message-square" class="w-4 h-4"></i></button>
+                  <button class="ibtn" data-act="fs" title="Full screen (F)"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div id="emoji-col" class="ov no-sb" style="right:8px;top:54px;bottom:54px;width:44px;overflow-y:auto"><div id="emoji-col-in" style="display:flex;flex-direction:column;gap:6px;align-items:center;margin:auto 0"></div></div>
+            </div>
+
+            <div class="glass p-4 space-y-4" style="border-radius:18px">
+              <div class="flex flex-wrap gap-2">
+                <button class="tab active" data-src="yt"><i data-lucide="youtube" class="w-4 h-4"></i>YouTube &amp; YT Music</button>
+                <button class="tab" data-src="file"><i data-lucide="file-video" class="w-4 h-4"></i>Local movie / song</button>
+                <button class="tab" data-src="share" id="tab-share"><i data-lucide="monitor-play" class="w-4 h-4"></i>Share app tab</button>
+              </div>
+              <div id="src-yt" class="space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="yt-url" class="field" placeholder="Paste youtube.com / youtu.be / music.youtube.com link" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <div class="flex gap-2">
+                    <button id="yt-play" class="btn btn-primary" style="white-space:nowrap"><i data-lucide="play" class="w-4 h-4"></i>Play now</button>
+                    <button id="yt-add" class="btn" style="white-space:nowrap"><i data-lucide="list-plus" class="w-4 h-4"></i>Queue</button>
+                  </div>
+                </div>
+                <div><p class="text-xs font-bold muted mb-2 uppercase tracking-wider">Shared queue</p><div id="queue" class="space-y-2" style="max-height:200px;overflow-y:auto"></div></div>
+              </div>
+              <div id="src-file" class="hidden space-y-3">
+                <div id="drop-zone" class="dropzone">
+                  <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto" style="color:var(--accent2)"></i>
+                  <p class="font-bold mt-2">Drag &amp; drop .mp4 .webm .mkv .mp3 .wav</p>
+                  <p class="muted text-xs mt-1">Streams peer-to-peer from your device. Your friend never downloads the file.</p>
+                  <label class="btn btn-primary mt-3" style="cursor:pointer"><i data-lucide="folder-open" class="w-4 h-4"></i>Choose file
+                    <input id="file-input" type="file" accept="video/*,audio/*,.mp4,.webm,.mkv,.mp3,.wav,.m4a,.ogg,.mov" class="hidden"></label>
+                </div>
+                <p class="muted text-xs">Sending a local file needs desktop Chrome, Edge or Firefox. iPhone Safari can watch but not send.</p>
+              </div>
+              <div id="src-share" class="hidden space-y-3">
+                <p class="muted text-sm">Open Netflix, Spotify Free, or any web app in another tab, then share that tab <b>with audio</b>.</p>
+                <button id="btn-share" class="btn btn-primary"><i data-lucide="screen-share" class="w-4 h-4"></i>Share Tab + Audio</button>
+              </div>
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <button id="btn-stop-media" class="btn hidden"><i data-lucide="square" class="w-4 h-4"></i>Stop streaming</button>
+                <span class="muted text-xs">Watch Party keys: 1-9, 0, -, = reactions • F fullscreen • Enter quick reply</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- HISTORY -->
+          <div id="pane-history" class="pane">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div class="stat"><p class="muted text-[10px] font-bold uppercase tracking-wider">Focus today</p><p id="st-today" class="text-xl font-extrabold mono">00:00:00</p></div>
+              <div class="stat"><p class="muted text-[10px] font-bold uppercase tracking-wider">Sessions</p><p id="st-sess" class="text-xl font-extrabold mono">0</p></div>
+              <div class="stat"><p class="muted text-[10px] font-bold uppercase tracking-wider">Laps</p><p id="st-laps" class="text-xl font-extrabold mono">0</p></div>
+              <div class="stat"><p class="muted text-[10px] font-bold uppercase tracking-wider">Tasks done</p><p id="st-tasks" class="text-xl font-extrabold mono">0</p></div>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <button class="tab active" data-hf="all">All</button><button class="tab" data-hf="session">Sessions</button><button class="tab" data-hf="lap">Laps</button>
+              <button class="tab" data-hf="note">Notes</button><button class="tab" data-hf="todo">To-dos</button>
+              <button id="hist-clear" class="btn sm ml-auto" style="border-color:#ef4444"><i data-lucide="trash-2" class="w-4 h-4"></i>Clear Local History</button>
+            </div>
+            <p class="muted text-xs">History is saved only in this browser (localStorage). It is never sent to anyone.</p>
+            <div id="hist-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-full lg:w-[360px] flex flex-col gap-3" style="flex:none;min-height:0">
+      <div class="glass p-3 space-y-2 lk-side-hide" style="flex:none">
+        <div class="flex items-center gap-2"><span id="st-dot" class="dot wait"></span><span id="st-text" class="text-sm font-semibold">Connecting…</span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl p-2.5" style="background:rgba(255,255,255,.05)"><p class="muted text-[10px] font-bold uppercase tracking-wider">Room ID</p><p id="room-id" class="font-mono text-lg font-semibold tracking-widest">------</p></div>
+          <div id="pin-box" class="rounded-xl p-2.5" style="background:rgba(255,255,255,.05)"><p class="muted text-[10px] font-bold uppercase tracking-wider">PIN</p>
+            <p class="flex items-center gap-2"><span id="room-pin" class="font-mono text-lg font-semibold tracking-widest">••••</span><button id="btn-pin-eye" class="ibtn" style="width:26px;height:26px" title="Show PIN"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button></p></div>
+        </div>
+        <button id="btn-invite" class="btn w-full sm"><i data-lucide="copy" class="w-4 h-4"></i>Copy invite</button>
+      </div>
+
+      <div class="glass flex flex-col" style="flex:1;min-height:320px;overflow:hidden">
+        <div class="flex items-center justify-between px-4 pt-3 pb-2" style="flex:none">
+          <p class="font-bold text-sm flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4" style="color:var(--accent2)"></i>Encrypted chat</p>
+          <span class="muted text-[10px] mono">AES-GCM</span>
+        </div>
+        <div id="chat-list" class="flex flex-col gap-2 px-4 pb-2" style="flex:1;overflow-y:auto;min-height:0"></div>
+        <div id="react-row" class="flex gap-1.5 px-3 pb-2 overflow-x-auto no-sb lk-side-hide" style="flex:none"></div>
+        <form id="chat-form" class="flex gap-2 p-3" style="flex:none;border-top:1px solid var(--glass-border)" autocomplete="off">
+          <input id="chat-input" class="field" placeholder="Message…" maxlength="500" autocomplete="off">
+          <button class="btn btn-primary" type="submit" aria-label="Send"><i data-lucide="send" class="w-4 h-4"></i></button>
+        </form>
+      </div>
+
+      <div class="glass p-3 flex items-center gap-2 flex-wrap lk-side-hide" style="flex:none">
+        <button class="ibtn" data-act="mic" title="Mic on / off"><i data-lucide="mic-off" class="w-4 h-4"></i></button>
+        <button class="ibtn" data-act="cam" title="Camera on / off"><i data-lucide="video-off" class="w-4 h-4"></i></button>
+        <button class="ibtn glow" data-act="nudge" title="Ping friend"><i data-lucide="zap" class="w-4 h-4"></i></button>
+        <button class="ibtn" data-act="float" title="Floating chat cards"><i data-lucide="message-square" class="w-4 h-4"></i></button>
+        <span class="muted text-xs ml-auto">Text first. Mic and camera are optional.</span>
+      </div>
+
+      <details class="glass p-3 lk-side-hide" style="flex:none">
+        <summary class="font-bold text-sm cursor-pointer flex items-center gap-2" style="list-style:none"><i data-lucide="headphones" class="w-4 h-4" style="color:var(--accent2)"></i>Focus sounds (only you hear these)</summary>
+        <div class="space-y-3 mt-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button class="btn sm" data-snd="rain"><i data-lucide="cloud-rain" class="w-4 h-4"></i>Rain</button>
+            <button class="btn sm" data-snd="brown"><i data-lucide="waves" class="w-4 h-4"></i>Brown noise</button>
+            <button class="btn sm" data-snd="pink"><i data-lucide="wind" class="w-4 h-4"></i>Pink noise</button>
+            <button class="btn sm" data-snd="lofi"><i data-lucide="music" class="w-4 h-4"></i>Lo-Fi drone</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="snd-toggle" class="btn btn-primary sm"><i data-lucide="play" class="w-4 h-4"></i><span>Play</span></button>
+            <input id="snd-vol" type="range" min="0" max="100" value="45" style="flex:1" aria-label="Volume">
+          </div>
+          <p id="snd-now" class="muted text-xs">Pick a sound, then press Play.</p>
+        </div>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<!-- floating overlays (moves into the fullscreen stage automatically) -->
+<div id="ov-root">
+  <div id="emoji-layer"></div>
+  <div id="float-chat"></div>
+  <form id="quick-bar" class="quick" autocomplete="off">
+    <input id="quick-input" class="field" placeholder="Quick reply…" maxlength="300" autocomplete="off" style="background:rgba(255,255,255,.08)">
+    <button class="btn btn-primary" type="submit" aria-label="Send"><i data-lucide="send" class="w-4 h-4"></i></button>
+  </form>
+  <div id="bubble-friend" class="bubble hidden novid" style="left:12px;top:76px"><video id="friend-cam" playsinline autoplay></video><div id="f-av" class="bav">F</div><span id="f-label" class="blabel">Friend</span><span id="f-badge" class="bbadge hidden"></span></div>
+  <div id="bubble-me" class="bubble hidden novid" style="left:12px;top:204px"><video id="me-video" playsinline autoplay muted></video><div id="m-av" class="bav">Y</div><span class="blabel">You</span><span id="m-badge" class="bbadge hidden"></span></div>
+  <div id="toast-host"></div>
+</div>
+<button id="lockin-fab" aria-label="Open chat"><i data-lucide="message-circle" class="w-6 h-6"></i><span id="fab-ub" class="ub">0</span></button>
+
+<script>
+const SUPABASE_URL = "https://qlnpvnlqpyaclmiswphj.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_RDS3qqXSmYq9z5X0Yuqk4Q_metgXkxf";
+const TURN_CONFIG = [];   // optional, e.g. [{ urls:'turn:your.server:3478', username:'user', credential:'pass' }]
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const rndInt = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const rndStr = (n, set) => Array.from({ length: n }, () => set[rndInt(set.length)]).join('');
+const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const uidGen = () => rndStr(8, ALNUM);
+const b64e = buf => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
+const b64d = str => { const s = atob(str); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
+const refreshIcons = () => { try { lucide.createIcons(); } catch (e) {} };
+function setIcon(btn, name) { btn.innerHTML = '<i data-lucide="' + name + '" class="w-4 h-4"></i>'; refreshIcons(); }
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const ssGet = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+const pad = n => String(n).padStart(2, '0');
+function fmtHMS(ms) { const s = Math.floor(Math.max(0, ms) / 1000); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); }
+const EMOJIS = ['❤️', '😂', '🔥', '😱', '👏', '❤️‍🩹', '😍', '🥹', '🎉', '👀', '😭', '✨'];
+const EMOJI_KEYS = '1234567890-=';
+const H = {};            // message handlers by type; feature modules register here
+const HOST_HOOKS = [];   // run on the host when the friend connects (state snapshots)
+
+const S = {
+  uid: uidGen() + uidGen(), token: ssGet('sd_token') || rndStr(20, ALNUM),
+  role: null, roomId: null, pin: null, name: '', key: null, sb: null, channel: null,
+  peer: null, peerId: null, friendPeer: null, friendUid: null, friendName: 'Friend', guestToken: null,
+  welcomed: false, connected: false, lastSeen: 0, owd: 120, owdSet: false,
+  mode: 'study', tab: 'board', lastStudyTab: 'board', lockin: false, floatOn: false, isFS: false, pseudo: false, unread: 0,
+  ac: null, nudgeCool: false, quickTimer: null,
+  camStream: null, camCall: null, micOn: false, camOn: false, mediaBusy: false, fState: { mic: false, cam: false },
+  mediaStream: null, mediaCall: null, mediaIsFile: false, inCam: null, inMedia: null, localURL: null
+};
+ssSet('sd_token', S.token);
+
+/* ================= toast ================= */
+function toast(msg, glow) {
+  const host = $('toast-host'); const d = document.createElement('div');
+  d.className = 'toast' + (glow ? ' glow' : ''); d.textContent = msg; host.appendChild(d);
+  while (host.children.length > 3) host.removeChild(host.firstChild);
+  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 450); }, 3300);
+}
+
+/* ================= theme ================= */
+const THEMES = ['cyber', 'blackred', 'gold', 'emerald'];
+function setTheme(t) {
+  if (THEMES.indexOf(t) < 0) t = 'cyber';
+  document.documentElement.setAttribute('data-theme', t);
+  $$('[data-theme-btn]').forEach(b => b.classList.toggle('active', b.dataset.themeBtn === t));
+  lsSet('sd_theme', t);
+}
+$$('[data-theme-btn]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeBtn)));
+setTheme(lsGet('sd_theme') || 'cyber');
+
+/* ================= environment warnings ================= */
+(function envCheck() {
+  const w = [];
+  if (!window.isSecureContext || !(window.crypto && crypto.subtle)) w.push('Encryption, camera and mic need HTTPS or localhost. Open the hosted https:// link, not a file on your computer.');
+  if (location.protocol === 'file:') w.push('YouTube blocks players on file:// pages. Use the hosted link.');
+  if (SUPABASE_URL.indexOf('PASTE_') === 0 || SUPABASE_ANON_KEY.indexOf('PASTE_') === 0) w.push('Paste your Supabase URL and anon key at the top of the script.');
+  if (w.length) { const el = $('env-warn'); el.innerHTML = ''; w.forEach(t => { const p = document.createElement('p'); p.textContent = '• ' + t; el.appendChild(p); }); el.classList.remove('hidden'); }
+})();
+
+/* ================= audio ================= */
+function unlockAudio() {
+  try { if (!S.ac) S.ac = new (window.AudioContext || window.webkitAudioContext)(); if (S.ac.state === 'suspended') S.ac.resume(); } catch (e) {}
+}
+function chime(freqs, soft) {
+  try {
+    unlockAudio(); const ac = S.ac; if (!ac) return; const now = ac.currentTime;
+    (freqs || [880, 1318.5]).forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f;
+      const t0 = now + i * 0.14, peak = soft ? 0.09 : 0.26;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.7);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.75);
+    });
+  } catch (e) {}
+}
+$('btn-unlock').addEventListener('click', () => { unlockAudio(); $('unlock').classList.add('hidden'); $('lobby').classList.remove('hidden'); });
+
+/* ================= crypto (AES-GCM, key from PBKDF2) ================= */
+async function deriveKey(pin, roomId) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('studyduo-v1:' + roomId + ':' + pin), iterations: 150000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encObj(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, S.key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { iv: b64e(iv), d: b64e(ct) };
+}
+async function decObj(p) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(p.iv) }, S.key, b64d(p.d));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function send(t, d) {
+  if (!S.channel || !S.key) return;
+  try {
+    const payload = await encObj({ t, d: d || {}, from: S.uid, ts: Date.now() });
+    S.channel.send({ type: 'broadcast', event: 'm', payload });
+  } catch (e) { console.warn('send failed', e); }
+}
+
+/* ================= lobby ================= */
+function lobbyErr(msg) { const e = $('lobby-err'); e.textContent = msg; e.classList.toggle('hidden', !msg); $('lobby-busy').classList.add('hidden'); }
+function lobbyBusy(on) { $('lobby-busy').classList.toggle('hidden', !on); if (on) $('lobby-err').classList.add('hidden'); $('btn-create').disabled = on; $('btn-join').disabled = on; }
+$('tab-create').addEventListener('click', () => { $('tab-create').classList.add('active'); $('tab-join').classList.remove('active'); $('pane-create').classList.remove('hidden'); $('pane-join').classList.add('hidden'); });
+$('tab-join').addEventListener('click', () => { $('tab-join').classList.add('active'); $('tab-create').classList.remove('active'); $('pane-join').classList.remove('hidden'); $('pane-create').classList.add('hidden'); });
+$('in-pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+$('in-room').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
+$('in-name').value = lsGet('sd_name') || '';
+
+(function initFromUrl() {
+  const m = location.hash.match(/r=([A-Za-z0-9]{6})/);
+  if (m) { $('in-room').value = m[1].toUpperCase(); $('tab-join').click(); }
+  const msg = ssGet('sd_msg'); try { sessionStorage.removeItem('sd_msg'); } catch (e) {}
+  if (msg) { $('unlock').classList.add('hidden'); $('lobby').classList.remove('hidden'); lobbyErr(msg); }
+})();
+
+$('btn-create').addEventListener('click', () => {
+  unlockAudio(); S.name = ($('in-name').value.trim() || 'Host').slice(0, 20); lsSet('sd_name', S.name);
+  S.roomId = rndStr(6, ROOM_CHARS); S.pin = String(1000 + rndInt(9000)); enterRoom('host');
+});
+$('btn-join').addEventListener('click', () => {
+  unlockAudio(); S.name = ($('in-name').value.trim() || 'Guest').slice(0, 20); lsSet('sd_name', S.name);
+  const r = $('in-room').value.trim().toUpperCase(), p = $('in-pin').value.trim();
+  if (r.length !== 6) return lobbyErr('Room ID must be 6 characters.');
+  if (!/^\d{4}$/.test(p)) return lobbyErr('PIN must be 4 digits.');
+  S.roomId = r; S.pin = p; enterRoom('guest');
+});
+
+function releaseEverything() {
+  try { if (S.camStream) S.camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (S.mediaStream && !S.mediaIsFile) S.mediaStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (S.localURL) URL.revokeObjectURL(S.localURL); } catch (e) {}
+  try { if (S.peer) S.peer.destroy(); } catch (e) {}
+  try { if (S.channel) S.channel.unsubscribe(); } catch (e) {}
+  S.key = null; S.pin = null;
+}
+function hardReset(msg) {
+  releaseEverything();
+  ssSet('sd_msg', msg || '');
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  location.reload();
+}
+
+/* ================= peer + room ================= */
+function initPeer() {
+  return new Promise((resolve, reject) => {
+    const ice = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }].concat(TURN_CONFIG || []);
+    const p = new Peer({ debug: 0, config: { iceServers: ice } }); S.peer = p;
+    const to = setTimeout(() => { if (!S.peerId) reject(new Error('P2P signalling timed out')); }, 12000);
+    p.on('open', id => { S.peerId = id; clearTimeout(to); resolve(); });
+    p.on('error', e => { console.warn('peer error', e); if (!S.peerId) { clearTimeout(to); reject(e); } });
+    p.on('disconnected', () => { try { p.reconnect(); } catch (e) {} });
+    p.on('call', onCall);
+  });
+}
+function getSB() {
+  if (S.sb) return S.sb;
+  if (SUPABASE_URL.indexOf('PASTE_') === 0 || SUPABASE_ANON_KEY.indexOf('PASTE_') === 0) throw new Error('Add your Supabase URL and anon key at the top of the script.');
+  if (!window.supabase) throw new Error('Supabase library failed to load.');
+  S.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return S.sb;
+}
+async function enterRoom(role) {
+  S.role = role; lobbyBusy(true);
+  try {
+    if (!(window.crypto && crypto.subtle)) throw new Error('Secure context required (HTTPS or localhost).');
+    S.key = await deriveKey(S.pin, S.roomId);
+    await initPeer();
+    const sb = getSB();
+    S.channel = sb.channel('sd-' + S.roomId, { config: { broadcast: { self: false } } });
+    S.channel.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
+    await new Promise((resolve, reject) => {
+      let done = false;
+      S.channel.subscribe(st => {
+        if (st === 'SUBSCRIBED' && !done) { done = true; resolve(); }
+        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') && !done) { done = true; reject(new Error('Realtime connection failed. Check your Supabase keys.')); }
+      });
+    });
+  } catch (e) {
+    console.error(e); lobbyBusy(false); lobbyErr(e && e.message ? e.message : 'Could not connect.');
+    try { if (S.peer) S.peer.destroy(); } catch (x) {}
+    S.peer = null; S.peerId = null; S.role = null; S.key = null; return;
+  }
+  lobbyBusy(false); $('lobby').classList.add('hidden');
+  const app = $('app'); app.classList.remove('hidden'); app.style.display = 'flex';
+  $('room-id').textContent = S.roomId; $('room-pin').textContent = role === 'host' ? '••••' : '••••';
+  $('pin-box').classList.toggle('hidden', role !== 'host'); $('btn-invite').classList.toggle('hidden', role !== 'host');
+  try { history.replaceState(null, '', location.pathname + location.search + '#r=' + S.roomId); } catch (e) {}
+  sysMsg(role === 'host' ? 'Room created. Share the Room ID and PIN.' : 'Joining room…');
+  updateStatus(); setupCanShare(); setMode('study', false); refreshIcons();
+  if (role === 'guest') startHello();
+  setInterval(() => { if (S.role === 'guest' && S.welcomed) send('PING', { ts: Date.now(), owd: S.owd }); updateStatus(); }, 6000);
+  setInterval(() => { try { heartbeat(); } catch (e) {} }, 3000);
+}
+function startHello() {
+  let tries = 0; const hello = () => send('HELLO', { peer: S.peerId, name: S.name, token: S.token }); hello();
+  const iv = setInterval(() => {
+    if (S.welcomed) { clearInterval(iv); return; }
+    if (++tries >= 6) { clearInterval(iv); hardReset('No answer from the room. Check the Room ID and PIN, and make sure the host is online.'); return; }
+    hello();
+  }, 3000);
+}
+
+/* ================= incoming messages ================= */
+let inbox = Promise.resolve();
+function onMsg(payload) { inbox = inbox.then(() => processMsg(payload)).catch(() => {}); }
+async function processMsg(payload) {
+  if (!S.key || !payload) return;
+  let m; try { m = await decObj(payload); } catch (e) { return; }      // wrong PIN or tampered => silently dropped
+  if (!m || m.from === S.uid) return;
+  if (m.t !== 'HELLO') {
+    if (!S.friendUid && m.t !== 'WELCOME' && m.t !== 'LOCKED') return;
+    if (S.friendUid && m.from !== S.friendUid) return;                  // 2-person hard lock: drop non-paired senders
+  }
+  S.lastSeen = Date.now();
+  handle(m.t, m.d || {}, m.from);
+}
+function onHello(d, from) {
+  if (S.role !== 'host') return;
+  if (S.guestToken && S.guestToken !== d.token) { send('LOCKED', { to: d.token }); return; }
+  const isNew = S.friendPeer !== d.peer;
+  S.guestToken = d.token; S.friendUid = from; S.friendPeer = d.peer; S.friendName = d.name || 'Guest';
+  send('WELCOME', { to: d.token, peer: S.peerId, name: S.name });
+  if (isNew || !S.connected) onFriendConnected(); else { S.lastSeen = Date.now(); updateStatus(); }
+}
+function handle(t, d, from) {
+  switch (t) {
+    case 'HELLO': return onHello(d, from);
+    case 'WELCOME':
+      if (d.to !== S.token || S.welcomed) return;
+      S.welcomed = true; S.friendUid = from; S.friendPeer = d.peer; S.friendName = d.name || 'Host';
+      onFriendConnected(); send('PING', { ts: Date.now(), owd: S.owd }); return;
+    case 'LOCKED': if (d.to === S.token) hardReset('This room is already full. It is locked to 2 people.'); return;
+    case 'PING': if (typeof d.owd === 'number') S.owd = d.owd; send('PONG', { ts: d.ts }); updateStatus(); return;
+    case 'PONG':
+      if (d.ts) { const rtt = Date.now() - d.ts; if (rtt >= 0 && rtt < 5000) { S.owd = S.owdSet ? S.owd * 0.6 + (rtt / 2) * 0.4 : rtt / 2; S.owdSet = true; } }
+      updateStatus(); return;
+    case 'BYE': S.lastSeen = 0; updateStatus(); sysMsg(S.friendName + ' left.'); return;
+    default: { const fn = H[t]; if (fn) { try { fn(d, from); } catch (e) { console.warn('handler', t, e); } } }
+  }
+}
+function onFriendConnected() {
+  S.connected = true; S.lastSeen = Date.now(); updateStatus();
+  sysMsg(S.friendName + ' joined. Room is now locked to 2 people. 🔒'); toast(S.friendName + ' connected 🔒', true);
+  $('f-label').textContent = S.friendName; $('f-av').textContent = (S.friendName[0] || 'F').toUpperCase();
+  if (S.camStream) { S.camCall = callFriend('cam', S.camStream); send('CALLSTATE', { mic: S.micOn, cam: S.camOn }); }
+  if (S.mediaStream) S.mediaCall = callFriend('media', S.mediaStream);
+  if (S.role === 'host') HOST_HOOKS.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
+}
+function updateStatus() {
+  const online = S.connected && (Date.now() - S.lastSeen < 24000);
+  let cls = 'wait', msg;
+  if (!S.connected) msg = S.role === 'host' ? 'Waiting for your friend to join…' : 'Connecting to the room…';
+  else if (online) { cls = 'ok'; msg = S.friendName + ' connected • Room locked 🔒 (2/2)'; }
+  else { cls = 'off'; msg = S.friendName + ' is offline. The room stays locked for them.'; }
+  $('st-dot').className = 'dot ' + cls; $('st-text').textContent = msg;
+}
+
+/* ================= chat ================= */
+function addChat(name, text, mine) {
+  const l = $('chat-list'); const d = document.createElement('div'); d.className = 'msg ' + (mine ? 'msg-me' : 'msg-them');
+  const n = document.createElement('div'); n.className = 'msg-name'; n.textContent = mine ? 'You' : name;
+  const b = document.createElement('div'); b.textContent = text; d.appendChild(n); d.appendChild(b); l.appendChild(d); l.scrollTop = l.scrollHeight;
+  while (l.children.length > 200) l.removeChild(l.firstChild);       // never persisted, and capped in memory
+}
+function sysMsg(text) { const l = $('chat-list'); const d = document.createElement('div'); d.className = 'msg msg-sys'; d.textContent = text; l.appendChild(d); l.scrollTop = l.scrollHeight; }
+function floatCard(name, text) {
+  const host = $('float-chat'); const c = document.createElement('div');
+  c.className = 'fcard bg-black/55 backdrop-blur-xl border border-white/15 rounded-2xl px-3 py-2'; c.style.maxWidth = '100%';
+  const n = document.createElement('div'); n.style.cssText = 'font-size:10px;font-weight:700;color:var(--accent2)'; n.textContent = name;
+  const b = document.createElement('div'); b.style.cssText = 'font-size:14px;line-height:1.35;word-break:break-word'; b.textContent = text;
+  c.appendChild(n); c.appendChild(b); host.appendChild(c);
+  while (host.children.length > 5) host.removeChild(host.firstChild);
+  setTimeout(() => c.remove(), 8200);
+}
+function sendChat(text) { text = (text || '').trim().slice(0, 500); if (!text) return; addChat(S.name, text, true); send('CHAT', { text, name: S.name }); }
+H.CHAT = d => {
+  addChat(d.name || S.friendName, d.text, false); floatCard(d.name || S.friendName, d.text);
+  if (S.lockin && !document.body.classList.contains('chat-open')) { S.unread++; const u = $('fab-ub'); u.textContent = S.unread; u.style.display = 'grid'; }
+};
+$('chat-form').addEventListener('submit', e => { e.preventDefault(); const i = $('chat-input'); sendChat(i.value); i.value = ''; });
+$('quick-bar').addEventListener('submit', e => { e.preventDefault(); const i = $('quick-input'); const t = i.value.trim(); if (t) { sendChat(t); floatCard('You', t); } i.value = ''; showQuick(false, true); });
+$('quick-input').addEventListener('focus', () => { clearTimeout(S.quickTimer); $('quick-bar').classList.add('show'); });
+$('quick-input').addEventListener('blur', () => showQuick(false, true));
+function showQuick(focus, hide) {
+  const q = $('quick-bar'); clearTimeout(S.quickTimer);
+  if (hide) { S.quickTimer = setTimeout(() => { if (document.activeElement !== $('quick-input')) q.classList.remove('show'); }, 200); return; }
+  q.classList.add('show');
+  if (focus) { setTimeout(() => $('quick-input').focus(), 30); return; }
+  S.quickTimer = setTimeout(() => { if (document.activeElement !== $('quick-input')) q.classList.remove('show'); }, 3500);
+}
+['mousemove', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
+  if (S.isFS || S.floatOn) showQuick(false);
+}, { passive: true }));
+
+/* ================= reactions + nudge ================= */
+function buildEmojiButtons() {
+  EMOJIS.forEach((e, i) => {
+    [$('emoji-col-in'), $('react-row')].forEach(host => {
+      const b = document.createElement('button'); b.className = 'ebtn'; b.type = 'button'; b.textContent = e; b.title = EMOJI_KEYS[i] || '';
+      b.addEventListener('click', () => sendEmoji(e)); host.appendChild(b);
+    });
+  });
+}
+buildEmojiButtons();
+function launchEmoji(e) {
+  const layer = $('emoji-layer'); const el = document.createElement('span'); el.className = 'emo'; el.textContent = e;
+  const h = $('ov-root').clientHeight || 500;
+  el.style.left = (8 + Math.random() * 78) + '%'; el.style.fontSize = (28 + Math.random() * 30) + 'px';
+  el.style.setProperty('--dur', (2.6 + Math.random() * 1.6) + 's'); el.style.setProperty('--dx', ((Math.random() - 0.5) * 120) + 'px');
+  el.style.setProperty('--rise', (-h * (0.7 + Math.random() * 0.25)) + 'px');
+  layer.appendChild(el); el.addEventListener('animationend', () => el.remove()); setTimeout(() => el.remove(), 5200);
+}
+function sendEmoji(e) { launchEmoji(e); send('EMOJI', { e }); }
+H.EMOJI = d => { if (EMOJIS.indexOf(d.e) > -1) launchEmoji(d.e); };
+function sendNudge() { if (S.nudgeCool) return; S.nudgeCool = true; setTimeout(() => S.nudgeCool = false, 2000); send('NUDGE'); toast('Nudge sent 🔔'); }
+H.NUDGE = () => {
+  chime();
+  const el = S.isFS ? $('theater-stage') : $('app'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  setTimeout(() => el.classList.remove('shake'), 750);
+  toast('Friend pinged you!', true); try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+};
+
+/* ================= fullscreen (the overlay root rides inside the stage) ================= */
+const stageEl = $('theater-stage');
+function toggleFS() {
+  if (S.isFS) { exitFS(); return; }
+  if (S.tab !== 'media') setTab('media');
+  const req = stageEl.requestFullscreen || stageEl.webkitRequestFullscreen;
+  if (req) { try { const p = req.call(stageEl); if (p && p.catch) p.catch(() => setPseudo(true)); } catch (e) { setPseudo(true); } } else setPseudo(true);
+}
+function exitFS() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+  if (S.pseudo) setPseudo(false);
+}
+function setPseudo(on) { S.pseudo = on; stageEl.classList.toggle('pseudo-fs', on); document.body.classList.toggle('no-scroll', on); fsChange(); }
+function fsChange() {
+  const nat = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  S.isFS = nat || S.pseudo; document.body.classList.toggle('fs-on', S.isFS);
+  $$('[data-act="fs"]').forEach(b => setIcon(b, S.isFS ? 'minimize' : 'maximize'));
+  const root = $('ov-root'), host = S.isFS ? stageEl : document.body;
+  if (root.parentNode !== host) { host.appendChild(root); setTimeout(() => { $('friend-cam').play().catch(() => {}); $('me-video').play().catch(() => {}); }, 60); }
+  if (!S.isFS) $('quick-bar').classList.remove('show');
+}
+document.addEventListener('fullscreenchange', fsChange);
+document.addEventListener('webkitfullscreenchange', fsChange);
+function toggleFloat() {
+  S.floatOn = !S.floatOn; document.body.classList.toggle('float-on', S.floatOn);
+  $$('[data-act="float"]').forEach(b => b.classList.toggle('on', S.floatOn));
+  if (S.floatOn || S.isFS) showQuick(true); else $('quick-bar').classList.remove('show');
+}
+
+/* ================= data-act buttons (stage + sidebar share these) ================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'mic') setMedia(!S.micOn, S.camOn);
+  else if (a === 'cam') setMedia(S.micOn, !S.camOn);
+  else if (a === 'nudge') sendNudge();
+  else if (a === 'float') toggleFloat();
+  else if (a === 'fs') toggleFS();
+});
+
+/* ================= modes, tabs, lock-in ================= */
+function setTab(t) {
+  S.tab = t; if (t !== 'media') S.lastStudyTab = t;
+  $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $$('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + t));
+  if (t === 'pdf' && window.pdfRender) pdfRender();
+  if (t === 'history') renderHistory();
+  if (t === 'timer') swRender();
+  if (t === 'notes') notesRefresh();
+  const tb = document.querySelector('[data-tab="' + t + '"]'); if (tb && tb.scrollIntoView) { try { tb.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+}
+$$('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+function setMode(m, broadcast) {
+  S.mode = m; document.body.classList.toggle('watch', m === 'watch');
+  $$('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  setTab(m === 'watch' ? 'media' : (S.lastStudyTab || 'board'));
+  if (broadcast) send('MODE', { m });
+}
+$$('[data-mode]').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== S.mode) setMode(b.dataset.mode, true); }));
+H.MODE = d => { if ((d.m === 'study' || d.m === 'watch') && d.m !== S.mode) { setMode(d.m, false); toast(S.friendName + ' switched to ' + (d.m === 'watch' ? 'Watch Party' : 'Study') + ' mode', true); } };
+HOST_HOOKS.push(() => { if (S.mode !== 'study') send('MODE', { m: S.mode }); });
+
+function toggleLockin() {
+  S.lockin = !S.lockin; document.body.classList.toggle('lockin', S.lockin);
+  if (!S.lockin) { document.body.classList.remove('chat-open'); S.unread = 0; $('fab-ub').style.display = 'none'; }
+  $('lockin-txt').textContent = 'Lock-In Mode: ' + (S.lockin ? 'ON' : 'OFF'); $('btn-lockin').classList.toggle('btn-primary', S.lockin);
+  toast(S.lockin ? 'Lock-In ON: distractions hidden. Tap the chat bubble any time.' : 'Lock-In OFF');
+}
+$('btn-lockin').addEventListener('click', toggleLockin);
+$('lockin-fab').addEventListener('click', () => {
+  const open = document.body.classList.toggle('chat-open');
+  if (open) { S.unread = 0; $('fab-ub').style.display = 'none'; setTimeout(() => $('chat-input').focus(), 50); }
+});
+
+document.addEventListener('keydown', e => {
+  if (!S.role || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
+  const watching = S.mode === 'watch' || S.isFS;
+  const i = e.key.length === 1 ? EMOJI_KEYS.indexOf(e.key) : -1;
+  if (watching && i > -1) { sendEmoji(EMOJIS[i]); return; }
+  if ((e.key === 'f' || e.key === 'F') && (S.tab === 'media' || S.isFS)) { toggleFS(); return; }
+  if (e.key === 'Enter' && (watching || S.lockin || S.floatOn)) { e.preventDefault(); showQuick(true); return; }
+  if (S.tab === 'pdf' && window.pdfGo) { if (e.key === 'ArrowRight') pdfGo(PDF.page + 1); else if (e.key === 'ArrowLeft') pdfGo(PDF.page - 1); }
+});
+
+/* ================= room card + leave ================= */
+let pinShown = false;
+$('btn-pin-eye').addEventListener('click', () => { pinShown = !pinShown; $('room-pin').textContent = pinShown ? S.pin : '••••'; setIcon($('btn-pin-eye'), pinShown ? 'eye-off' : 'eye'); });
+$('btn-invite').addEventListener('click', async () => {
+  const link = location.href.split('#')[0] + '#r=' + S.roomId;
+  const text = 'Join my private StudyDuo room 📚\nLink: ' + link + '\nRoom ID: ' + S.roomId + '\nPIN: ' + S.pin;
+  try { await navigator.clipboard.writeText(text); toast('Invite copied. Send it privately.'); } catch (e) { window.prompt('Copy your invite:', text); }
+});
+$('btn-leave').addEventListener('click', async () => {
+  if (!confirm('Leave the room?')) return;
+  try { swFinalize(); } catch (e) {}
+  try { await send('BYE'); } catch (e) {}
+  setTimeout(() => hardReset(''), 200);
+});
+window.addEventListener('pagehide', () => { try { swFinalize(); send('BYE'); } catch (e) {} });
+
+/* =====================================================================
+   LOCAL HISTORY (localStorage only, never sent anywhere)
+   ===================================================================== */
+const HIST_KEY = 'studyduo_history_v1';
+let histFilter = 'all';
+function histLoad() { try { const a = JSON.parse(lsGet(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function histAdd(type, title, extra) {
+  const a = histLoad(); a.push(Object.assign({ id: uidGen(), t: Date.now(), type, title }, extra || {}));
+  lsSet(HIST_KEY, JSON.stringify(a.slice(-400))); if (S.tab === 'history') renderHistory();
+}
+function histDel(id) { lsSet(HIST_KEY, JSON.stringify(histLoad().filter(x => x.id !== id))); renderHistory(); }
+function renderHistory() {
+  const a = histLoad(); const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  let focus = 0, sess = 0, laps = 0, tasks = 0;
+  a.forEach(x => { if (x.type === 'session') { sess++; if (x.t >= day0.getTime()) focus += x.ms || 0; } else if (x.type === 'lap') laps++; else if (x.type === 'todo') tasks++; });
+  $('st-today').textContent = fmtHMS(focus); $('st-sess').textContent = sess; $('st-laps').textContent = laps; $('st-tasks').textContent = tasks;
+  const list = $('hist-list'); list.innerHTML = '';
+  const rows = a.filter(x => histFilter === 'all' || x.type === histFilter).reverse();
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'muted text-sm'; p.textContent = 'Nothing here yet. Study sessions, laps, note snapshots and finished tasks show up automatically.'; list.appendChild(p); return; }
+  const icons = { session: '⏱️', lap: '🚩', note: '📝', todo: '✅' };
+  rows.forEach(x => {
+    const r = document.createElement('div'); r.className = 'hist-item';
+    const top = document.createElement('div'); top.className = 'flex items-center gap-2';
+    const t = document.createElement('span'); t.textContent = (icons[x.type] || '•') + ' ' + x.title; t.className = 'font-semibold text-sm'; t.style.cssText = 'flex:1;min-width:0;word-break:break-word';
+    const when = document.createElement('span'); when.className = 'muted text-xs mono'; when.textContent = new Date(x.t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const del = document.createElement('button'); del.className = 'ibtn'; del.style.cssText = 'width:26px;height:26px'; del.textContent = '×'; del.title = 'Delete this entry'; del.addEventListener('click', () => histDel(x.id));
+    top.appendChild(t); top.appendChild(when); top.appendChild(del); r.appendChild(top);
+    if (x.type === 'note' && x.text) {
+      const dt = document.createElement('details'); dt.className = 'mt-2';
+      const sm = document.createElement('summary'); sm.className = 'muted text-xs cursor-pointer'; sm.textContent = 'View snapshot';
+      const pre = document.createElement('pre'); pre.className = 'mono text-xs mt-2'; pre.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto'; pre.textContent = x.text;
+      const cp = document.createElement('button'); cp.className = 'btn sm mt-2'; cp.textContent = 'Copy text'; cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(x.text); toast('Copied'); } catch (e) {} });
+      dt.appendChild(sm); dt.appendChild(pre); dt.appendChild(cp); r.appendChild(dt);
+    }
+    list.appendChild(r);
+  });
+}
+$$('[data-hf]').forEach(b => b.addEventListener('click', () => { histFilter = b.dataset.hf; $$('[data-hf]').forEach(x => x.classList.toggle('active', x === b)); renderHistory(); }));
+$('hist-clear').addEventListener('click', () => { if (confirm('Delete ALL local study history on this device? This cannot be undone.')) { try { localStorage.removeItem(HIST_KEY); } catch (e) {} renderHistory(); toast('Local history cleared'); } });
+
+/* =====================================================================
+   TEXT SYNC ENGINE (3-way merge, used by Notes and Code)
+   ===================================================================== */
+function diffRange(a, b) {
+  if (a === b) return null;
+  let s = 0; const m = Math.min(a.length, b.length);
+  while (s < m && a.charCodeAt(s) === b.charCodeAt(s)) s++;
+  let ea = a.length, eb = b.length;
+  while (ea > s && eb > s && a.charCodeAt(ea - 1) === b.charCodeAt(eb - 1)) { ea--; eb--; }
+  return { s, e: ea, ins: b.slice(s, eb) };
+}
+function merge3(base, local, remote, preferRemote) {
+  if (local === remote) return local;
+  const dl = diffRange(base, local), dr = diffRange(base, remote);
+  if (!dl) return remote; if (!dr) return local;
+  const sameIns = dl.s === dl.e && dr.s === dr.e && dl.s === dr.s;
+  if (!sameIns && dl.e <= dr.s) return base.slice(0, dl.s) + dl.ins + base.slice(dl.e, dr.s) + dr.ins + base.slice(dr.e);
+  if (!sameIns && dr.e <= dl.s) return base.slice(0, dr.s) + dr.ins + base.slice(dr.e, dl.s) + dl.ins + base.slice(dl.e);
+  return preferRemote ? remote : local;          // true overlap: the host's version wins on both sides
+}
+function applyText(ta, oldT, newT) {
+  const d = diffRange(oldT, newT); const ss = ta.selectionStart, se = ta.selectionEnd, sc = ta.scrollTop;
+  const map = p => !d ? p : (p <= d.s ? p : (p >= d.e ? p + d.ins.length - (d.e - d.s) : d.s + d.ins.length));
+  ta.value = newT;
+  if (document.activeElement === ta) { try { ta.setSelectionRange(map(ss), map(se)); } catch (e) {} }
+  ta.scrollTop = sc;
+}
+function makeSyncText(ta, type, onChange) {
+  const o = { hist: new Map([['init', '']]), knownId: 'init', knownText: '', timer: null };
+  const remember = (id, t) => { o.hist.set(id, t); if (o.hist.size > 60) o.hist.delete(o.hist.keys().next().value); };
+  const flush = () => {
+    clearTimeout(o.timer); o.timer = null; const t = ta.value; if (t === o.knownText) return;
+    const id = uidGen(); remember(id, t); send(type, { text: t, id, par: o.knownId }); o.knownId = id; o.knownText = t;
+  };
+  const schedule = () => { clearTimeout(o.timer); o.timer = setTimeout(flush, 180); };
+  ta.addEventListener('input', () => { schedule(); if (onChange) onChange(); });
+  o.receive = d => {
+    if (typeof d.text !== 'string' || typeof d.id !== 'string') return;
+    const local = ta.value; let base = o.hist.get(d.par); if (base === undefined) base = o.knownText;
+    remember(d.id, d.text);
+    const result = merge3(base, local, d.text, S.role === 'guest');
+    o.knownId = d.id; o.knownText = d.text;
+    if (result !== local) applyText(ta, local, result);
+    if (result !== d.text) schedule();
+    if (onChange) onChange();
+  };
+  o.snapshot = () => { const t = ta.value; if (!t) return; const id = uidGen(); remember(id, t); send(type, { text: t, id, par: 'init' }); o.knownId = id; o.knownText = t; };
+  return o;
+}
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain' }); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/* =====================================================================
+   WHITEBOARD
+   ===================================================================== */
+const WB = { cv: $('wb'), ctx: null, strokes: [], map: {}, tool: 'pen', color: '#ffffff', size: 6, cur: null, sent: 0, timer: null };
+WB.ctx = WB.cv.getContext('2d');
+const WW = 1600, WH = 900;
+const WB_COLORS = ['#ffffff', '#f87171', '#fbbf24', '#4ade80', '#22d3ee', '#a78bfa', '#f472b6'];
+(function buildSwatches() {
+  const host = $('swatches');
+  WB_COLORS.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sw-col' + (i === 0 ? ' on' : ''); b.style.background = c; b.title = c;
+    b.addEventListener('click', () => { WB.color = c; $$('.sw-col').forEach(x => x.classList.toggle('on', x === b)); if (WB.tool === 'eraser') setTool('pen'); }); host.appendChild(b);
+  });
+})();
+function setTool(t) { WB.tool = t; $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); }
+$$('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$$('[data-size]').forEach(b => b.addEventListener('click', () => { WB.size = +b.dataset.size; $$('[data-size]').forEach(x => x.classList.toggle('on', x === b)); }));
+function wbSeg(st, from) {
+  const c = WB.ctx, pts = st.pts; if (!pts.length) return;
+  c.save(); c.lineJoin = 'round'; c.lineCap = st.tool === 'hl' ? 'butt' : 'round';
+  if (st.tool === 'eraser') { c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; c.lineWidth = st.size * 4; }
+  else { c.strokeStyle = st.color; c.lineWidth = st.tool === 'hl' ? st.size * 3 : st.size; if (st.tool === 'hl') c.globalAlpha = 0.35; }
+  c.beginPath(); const a = pts[Math.max(0, from - 1)]; c.moveTo(a[0] * WW, a[1] * WH);
+  if (pts.length === 1) c.lineTo(a[0] * WW + 0.01, a[1] * WH);
+  for (let i = Math.max(1, from); i < pts.length; i++) c.lineTo(pts[i][0] * WW, pts[i][1] * WH);
+  c.stroke(); c.restore();
+}
+function wbRedraw() { WB.ctx.clearRect(0, 0, WW, WH); WB.strokes.forEach(st => wbSeg(st, 0)); }
+function wbPt(e) {
+  const r = WB.cv.getBoundingClientRect(); const cl = v => Math.min(1, Math.max(0, v));
+  return [+cl((e.clientX - r.left) / r.width).toFixed(4), +cl((e.clientY - r.top) / r.height).toFixed(4)];
+}
+function wbSendPts(st, end) {
+  if (!st) return; const pts = st.pts.slice(WB.sent); if (!pts.length) return;
+  send('WB_PTS', { id: st.id, tool: st.tool, color: st.color, size: st.size, s: WB.sent, pts, end: !!end }); WB.sent = st.pts.length;
+}
+WB.cv.addEventListener('pointerdown', e => {
+  if (e.button > 0 || WB.cur) return; e.preventDefault(); try { WB.cv.setPointerCapture(e.pointerId); } catch (x) {}
+  const st = { id: uidGen(), by: S.uid, tool: WB.tool, color: WB.color, size: WB.size, pts: [wbPt(e)] };
+  WB.strokes.push(st); WB.map[st.id] = st; WB.cur = st; WB.sent = 0; wbSeg(st, 0);
+  if (!WB.timer) WB.timer = setInterval(() => wbSendPts(WB.cur, false), 80);
+});
+WB.cv.addEventListener('pointermove', e => {
+  const st = WB.cur; if (!st) return; const from = st.pts.length;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  (evs && evs.length ? evs : [e]).forEach(ev => { const p = wbPt(ev), l = st.pts[st.pts.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.0015) st.pts.push(p); });
+  if (st.pts.length > from) wbSeg(st, from);
+});
+const wbEnd = () => { const st = WB.cur; if (!st) return; WB.cur = null; clearInterval(WB.timer); WB.timer = null; wbSendPts(st, true); };
+WB.cv.addEventListener('pointerup', wbEnd); WB.cv.addEventListener('pointercancel', wbEnd);
+$('wb-undo').addEventListener('click', () => {
+  for (let i = WB.strokes.length - 1; i >= 0; i--) if (WB.strokes[i].by === S.uid) { const id = WB.strokes[i].id; WB.strokes.splice(i, 1); delete WB.map[id]; wbRedraw(); send('WB_UNDO', { id }); return; }
+});
+$('wb-clear').addEventListener('click', () => { if (!WB.strokes.length || !confirm('Clear the whole board for both of you?')) return; WB.strokes = []; WB.map = {}; wbRedraw(); send('WB_CLEAR'); });
+H.WB_PTS = (d, from) => {
+  if (!Array.isArray(d.pts) || typeof d.id !== 'string') return;
+  let st = WB.map[d.id];
+  if (!st) { st = { id: d.id, by: from, tool: d.tool, color: d.color, size: d.size, pts: [] }; WB.strokes.push(st); WB.map[d.id] = st; }
+  const start = st.pts.length; const skip = Math.max(0, start - (d.s || 0));
+  const add = d.pts.slice(skip).filter(p => Array.isArray(p) && p.length === 2);
+  if (!add.length) return; st.pts = st.pts.concat(add); wbSeg(st, start);
+};
+H.WB_UNDO = d => { const i = WB.strokes.findIndex(s => s.id === d.id); if (i > -1) { WB.strokes.splice(i, 1); delete WB.map[d.id]; wbRedraw(); } };
+H.WB_CLEAR = () => { WB.strokes = []; WB.map = {}; wbRedraw(); toast(S.friendName + ' cleared the board'); };
+H.WB_SNAP = d => { if (d.first) { WB.strokes = []; WB.map = {}; } (d.strokes || []).forEach(st => { WB.strokes.push(st); WB.map[st.id] = st; }); wbRedraw(); };
+HOST_HOOKS.push(() => {
+  const chunks = []; let cur = [], size = 0;
+  WB.strokes.forEach(st => { const n = JSON.stringify(st).length; if (size + n > 90000 && cur.length) { chunks.push(cur); cur = []; size = 0; } cur.push(st); size += n; });
+  if (cur.length) chunks.push(cur); chunks.forEach((c, i) => send('WB_SNAP', { strokes: c, first: i === 0 }));
+});
+
+/* =====================================================================
+   NOTES (Markdown, preview, word count, export, snapshots)
+   ===================================================================== */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function safeHTML(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,textarea,select,base,svg,math,img,video,audio').forEach(n => n.remove());
+  doc.body.querySelectorAll('*').forEach(el => {
+    Array.from(el.attributes).forEach(a => {
+      const n = a.name.toLowerCase(), v = a.value.replace(/[\s\u0000-\u001f]/g, '').toLowerCase();
+      if (n.startsWith('on') || n === 'style' || n === 'srcdoc' || ((n === 'href' || n === 'src' || n === 'action' || n === 'formaction' || n === 'xlink:href') && /^(javascript|data|vbscript):/.test(v))) el.removeAttribute(a.name);
+    });
+    if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+  });
+  return doc.body.innerHTML;
+}
+function mdToHtml(t) { let html; try { html = window.marked ? marked.parse(t, { gfm: true, breaks: true }) : '<pre>' + esc(t) + '</pre>'; } catch (e) { html = '<pre>' + esc(t) + '</pre>'; } return safeHTML(html); }
+let notesPreview = false;
+function notesRefresh() {
+  const t = $('notes-ta').value; const words = (t.trim().match(/\S+/g) || []).length;
+  $('notes-count').textContent = words + ' words · ' + t.length + ' chars';
+  if (notesPreview) $('notes-pv').innerHTML = mdToHtml(t);
+}
+const NOTES = makeSyncText($('notes-ta'), 'NOTE', notesRefresh);
+H.NOTE = d => NOTES.receive(d);
+HOST_HOOKS.push(() => NOTES.snapshot());
+$('notes-pv-btn').addEventListener('click', () => {
+  notesPreview = !notesPreview; $('notes-pv').classList.toggle('hidden', !notesPreview);
+  $('notes-grid').classList.toggle('md:grid-cols-2', notesPreview); $('notes-pv-btn').classList.toggle('btn-primary', notesPreview); notesRefresh();
+});
+function mdAct(kind) {
+  const ta = $('notes-ta'); const s = ta.selectionStart, e = ta.selectionEnd, v = ta.value, sel = v.slice(s, e);
+  let rep, cs, ce; const wrap = (a, b, ph) => { const inner = sel || ph; rep = a + inner + b; cs = s + a.length; ce = cs + inner.length; };
+  if (kind === 'bold') wrap('**', '**', 'bold'); else if (kind === 'italic') wrap('*', '*', 'italic');
+  else if (kind === 'code') wrap('\n```\n', '\n```\n', 'code'); else if (kind === 'link') wrap('[', '](https://)', 'text');
+  else { const p = kind === 'h' ? '## ' : kind === 'ul' ? '- ' : '- [ ] '; const ls = v.lastIndexOf('\n', s - 1) + 1; ta.setRangeText(p, ls, ls, 'preserve'); ta.setSelectionRange(s + p.length, e + p.length); }
+  if (rep !== undefined) { ta.setRangeText(rep, s, e, 'preserve'); ta.setSelectionRange(cs, ce); }
+  ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+$$('[data-md]').forEach(b => b.addEventListener('click', () => mdAct(b.dataset.md)));
+$('notes-md').addEventListener('click', () => download('studyduo-notes.md', $('notes-ta').value, 'text/markdown'));
+$('notes-txt').addEventListener('click', () => download('studyduo-notes.txt', $('notes-ta').value));
+$('notes-snap').addEventListener('click', () => {
+  const t = $('notes-ta').value.trim(); if (!t) { toast('Notes are empty'); return; }
+  const first = t.split('\n')[0].replace(/^#+\s*/, '').slice(0, 50) || 'Notes';
+  histAdd('note', 'Notes snapshot: ' + first, { text: t.slice(0, 20000) }); toast('Snapshot saved to History');
+});
+
+/* =====================================================================
+   CODE SCRATCHPAD
+   ===================================================================== */
+const CODE_EXT = { py: 'py', js: 'js', cpp: 'cpp', sql: 'sql', html: 'html', txt: 'txt' };
+const CODE_PH = { py: '# Python\nprint("hello")', js: '// JavaScript\nconsole.log("hello");', cpp: '// C++\n#include <iostream>\nint main(){ std::cout << "hello"; }', sql: '-- SQL\nSELECT * FROM table;', html: '<!-- HTML/CSS -->\n<h1>Hello</h1>', txt: 'Plain text…' };
+function codeRefresh() { const n = $('code-ta').value.split('\n').length; $('code-count').textContent = n + (n === 1 ? ' line' : ' lines'); }
+const CODE = makeSyncText($('code-ta'), 'CODE', codeRefresh);
+H.CODE = d => CODE.receive(d);
+HOST_HOOKS.push(() => CODE.snapshot());
+$('code-lang').addEventListener('change', () => { const l = $('code-lang').value; $('code-ta').placeholder = CODE_PH[l] || ''; send('CODE_LANG', { l }); });
+H.CODE_LANG = d => { if (CODE_EXT[d.l]) { $('code-lang').value = d.l; $('code-ta').placeholder = CODE_PH[d.l]; } };
+HOST_HOOKS.push(() => send('CODE_LANG', { l: $('code-lang').value }));
+$('code-ta').addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); const ta = e.target; ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+$('code-export').addEventListener('click', () => download('studyduo-code.' + (CODE_EXT[$('code-lang').value] || 'txt'), $('code-ta').value));
+$('code-ta').placeholder = CODE_PH.py;
+
+/* =====================================================================
+   PDF READER
+   ===================================================================== */
+const PDF = { doc: null, page: 1, total: 0, zoom: 1, busy: false, again: false, partner: null };
+try { if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+$('pdf-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.pdfjsLib) { toast('PDF engine failed to load. Check your connection.'); return; }
+  try {
+    const buf = await f.arrayBuffer(); PDF.doc = await pdfjsLib.getDocument({ data: buf }).promise; PDF.total = PDF.doc.numPages;
+    PDF.page = Math.min(PDF.page, PDF.total) || 1; PDF.zoom = 1; $('pdf-empty').classList.add('hidden'); $('pdf-cv').classList.remove('hidden'); pdfRender(); toast('Loaded ' + f.name.slice(0, 40));
+  } catch (err) { console.warn(err); toast('Could not open that PDF'); }
+});
+async function pdfRender() {
+  $('pdf-num').value = PDF.page; $('pdf-total').textContent = '/ ' + (PDF.total || '–');
+  $('pdf-jump-t').textContent = 'Partner: ' + (PDF.partner || '–');
+  if (!PDF.doc || S.tab !== 'pdf') return;
+  if (PDF.busy) { PDF.again = true; return; }
+  PDF.busy = true;
+  try {
+    const page = await PDF.doc.getPage(PDF.page); const wrap = $('pdf-wrap');
+    const avail = Math.max(280, wrap.clientWidth - 24), v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: (avail / v1.width) * PDF.zoom }), cv = $('pdf-cv'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr); cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+  } catch (e) { console.warn(e); }
+  PDF.busy = false; if (PDF.again) { PDF.again = false; pdfRender(); }
+}
+function pdfGo(n, remote) {
+  n = parseInt(n, 10); if (!n || n < 1) n = 1; if (PDF.total && n > PDF.total) n = PDF.total;
+  if (n === PDF.page && !remote) { pdfRender(); return; }
+  PDF.page = n; $('pdf-wrap').scrollTop = 0; pdfRender(); if (!remote) send('PDF_PAGE', { page: n });
+}
+H.PDF_PAGE = d => {
+  PDF.partner = d.page; $('pdf-jump-t').textContent = 'Partner: ' + d.page;
+  if ($('pdf-follow').checked && d.page !== PDF.page) { PDF.page = PDF.total ? Math.min(d.page, PDF.total) : d.page; pdfRender(); }
+};
+$('pdf-prev').addEventListener('click', () => pdfGo(PDF.page - 1)); $('pdf-next').addEventListener('click', () => pdfGo(PDF.page + 1));
+$('pdf-num').addEventListener('change', e => pdfGo(e.target.value));
+$('pdf-zin').addEventListener('click', () => { PDF.zoom = Math.min(3, PDF.zoom + 0.2); pdfRender(); });
+$('pdf-zout').addEventListener('click', () => { PDF.zoom = Math.max(0.4, PDF.zoom - 0.2); pdfRender(); });
+$('pdf-fit').addEventListener('click', () => { PDF.zoom = 1; pdfRender(); });
+$('pdf-jump').addEventListener('click', () => { if (PDF.partner) pdfGo(PDF.partner, true); else toast('Your partner has not turned a page yet'); });
+window.addEventListener('resize', () => { if (S.tab === 'pdf') pdfRender(); });
+
+/* =====================================================================
+   FLASHCARDS
+   ===================================================================== */
+const FC = { list: [], active: null, flipped: false };
+const fcIdx = () => FC.list.findIndex(c => c.id === FC.active);
+function fcRender(anim) {
+  const c = FC.list[fcIdx()]; const m = FC.list.filter(x => x.st === 'mastered').length, r = FC.list.filter(x => x.st === 'review').length;
+  $('fc-stats').textContent = FC.list.length ? (m + ' mastered · ' + r + ' to review · ' + FC.list.length + ' total') : 'No cards yet';
+  $('fc-bar').style.width = FC.list.length ? (m / FC.list.length * 100) + '%' : '0%';
+  const card = $('fc-card');
+  $('fc-label').textContent = c ? (FC.flipped ? 'Answer' : 'Question') : '';
+  $('fc-text').textContent = c ? (FC.flipped ? c.back : c.front) : 'Add your first card →';
+  card.classList.toggle('back', !!c && FC.flipped);
+  if (anim) { card.classList.remove('flipanim'); void card.offsetWidth; card.classList.add('flipanim'); }
+  const list = $('fc-list'); list.innerHTML = '';
+  FC.list.forEach(x => {
+    const row = document.createElement('div'); row.className = 'fc-item' + (x.id === FC.active ? ' cur' : '');
+    const d = document.createElement('span'); d.className = 'dot'; d.style.background = x.st === 'mastered' ? '#22c55e' : x.st === 'review' ? '#F59E0B' : 'rgba(255,255,255,.3)';
+    const t = document.createElement('span'); t.textContent = x.front; t.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const by = document.createElement('span'); by.className = 'muted'; by.style.fontSize = '10px'; by.textContent = x.byName || '';
+    row.appendChild(d); row.appendChild(t); row.appendChild(by); row.addEventListener('click', () => fcActive(x.id, false, true)); list.appendChild(row);
+  });
+}
+function fcActive(id, flipped, local) {
+  const changedFlip = (FC.flipped !== flipped) && FC.active === id;
+  FC.active = id; FC.flipped = flipped; fcRender(changedFlip || !local); if (local) send('FC_ACT', { id, fl: flipped });
+}
+function fcNav(step) { if (!FC.list.length) return; const i = fcIdx(), n = FC.list.length; const j = i < 0 ? 0 : (i + step + n) % n; fcActive(FC.list[j].id, false, true); }
+$('fc-add').addEventListener('click', () => {
+  const f = $('fc-front').value.trim(), b = $('fc-back').value.trim(); if (!f || !b) { toast('Fill in both the front and the back'); return; }
+  const c = { id: uidGen(), front: f, back: b, st: 'new', by: S.uid, byName: S.name }; FC.list.push(c); if (!FC.active) { FC.active = c.id; FC.flipped = false; }
+  send('FC_ADD', { c }); if (FC.list.length === 1) send('FC_ACT', { id: c.id, fl: false });
+  $('fc-front').value = ''; $('fc-back').value = ''; $('fc-front').focus(); fcRender();
+});
+$('fc-back').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fc-add').click(); } });
+$('fc-flip').addEventListener('click', () => { if (FC.active) fcActive(FC.active, !FC.flipped, true); });
+$('fc-card').addEventListener('click', () => $('fc-flip').click());
+$('fc-prev').addEventListener('click', () => fcNav(-1)); $('fc-next').addEventListener('click', () => fcNav(1));
+function fcMark(st) {
+  const c = FC.list[fcIdx()]; if (!c) return; c.st = st; send('FC_SET', { id: c.id, st }); fcRender(); if (FC.list.length > 1) fcNav(1);
+}
+$('fc-master').addEventListener('click', () => fcMark('mastered')); $('fc-review').addEventListener('click', () => fcMark('review'));
+function fcRemove(id) {
+  const i = FC.list.findIndex(c => c.id === id); if (i < 0) return; const wasActive = FC.active === id; FC.list.splice(i, 1);
+  if (wasActive) { FC.active = FC.list.length ? FC.list[Math.min(i, FC.list.length - 1)].id : null; FC.flipped = false; } fcRender();
+}
+$('fc-del').addEventListener('click', () => { const c = FC.list[fcIdx()]; if (!c) return; fcRemove(c.id); send('FC_DEL', { id: c.id }); if (FC.active) send('FC_ACT', { id: FC.active, fl: false }); });
+H.FC_ADD = d => { if (d.c && !FC.list.some(x => x.id === d.c.id)) { FC.list.push(d.c); if (!FC.active) { FC.active = d.c.id; FC.flipped = false; } fcRender(); } };
+H.FC_DEL = d => fcRemove(d.id);
+H.FC_SET = d => { const c = FC.list.find(x => x.id === d.id); if (c) { c.st = d.st; fcRender(); } };
+H.FC_ACT = d => { if (FC.list.some(x => x.id === d.id)) { const ch = FC.active === d.id && FC.flipped !== !!d.fl; FC.active = d.id; FC.flipped = !!d.fl; fcRender(true); } };
+H.FC_SNAP = d => { FC.list = d.list || []; FC.active = d.active || (FC.list[0] && FC.list[0].id) || null; FC.flipped = !!d.fl; fcRender(); };
+HOST_HOOKS.push(() => { if (FC.list.length) send('FC_SNAP', { list: FC.list, active: FC.active, fl: FC.flipped }); });
+
+/* =====================================================================
+   SHARED TO-DO (with names)
+   ===================================================================== */
+const TD = { list: [] };
+function tdRender() {
+  const host = $('td-list'); host.innerHTML = '';
+  if (!TD.list.length) { const p = document.createElement('p'); p.className = 'muted text-sm'; p.textContent = 'No tasks yet. Add one above.'; host.appendChild(p); }
+  TD.list.forEach(t => {
+    const row = document.createElement('div'); row.className = 'td-item' + (t.done ? ' done' : '');
+    const chk = document.createElement('button'); chk.className = 'td-chk'; chk.type = 'button'; chk.textContent = t.done ? '✓' : ''; chk.addEventListener('click', () => tdToggle(t.id, true));
+    const tx = document.createElement('span'); tx.className = 'td-text'; tx.style.cssText = 'flex:1;min-width:0;word-break:break-word'; tx.textContent = t.text;
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.style.background = t.by === S.uid ? 'var(--accent)' : 'var(--accent2)'; badge.textContent = t.byName || '?'; badge.title = 'Added by ' + (t.byName || '?');
+    row.appendChild(chk); row.appendChild(tx); row.appendChild(badge);
+    if (t.done && t.doneBy) { const d = document.createElement('span'); d.className = 'muted'; d.style.fontSize = '10px'; d.textContent = '✓ ' + t.doneBy; row.appendChild(d); }
+    const del = document.createElement('button'); del.className = 'ibtn'; del.style.cssText = 'width:26px;height:26px'; del.type = 'button'; del.textContent = '×'; del.addEventListener('click', () => { TD.list = TD.list.filter(x => x.id !== t.id); tdRender(); send('TD_DEL', { id: t.id }); });
+    row.appendChild(del); host.appendChild(row);
+  });
+  const done = TD.list.filter(t => t.done).length; $('td-prog').textContent = done + '/' + TD.list.length; $('td-bar').style.width = TD.list.length ? (done / TD.list.length * 100) + '%' : '0%';
+}
+function tdToggle(id, local, done, by) {
+  const t = TD.list.find(x => x.id === id); if (!t) return;
+  t.done = local ? !t.done : !!done; t.doneBy = t.done ? (local ? S.name : by) : null;
+  if (t.done) histAdd('todo', 'Done: ' + t.text.slice(0, 80), { by: t.doneBy });
+  if (local) send('TD_TOG', { id, done: t.done, by: S.name }); tdRender();
+}
+$('td-form').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('td-input').value.trim(); if (!v) return;
+  const t = { id: uidGen(), text: v, by: S.uid, byName: S.name, done: false, doneBy: null }; TD.list.push(t); $('td-input').value = ''; tdRender(); send('TD_ADD', { t });
+});
+$('td-clear').addEventListener('click', () => { TD.list = TD.list.filter(t => !t.done); tdRender(); send('TD_CLR'); });
+H.TD_ADD = d => { if (d.t && !TD.list.some(x => x.id === d.t.id)) { TD.list.push(d.t); tdRender(); } };
+H.TD_TOG = d => tdToggle(d.id, false, d.done, d.by);
+H.TD_DEL = d => { TD.list = TD.list.filter(x => x.id !== d.id); tdRender(); };
+H.TD_CLR = () => { TD.list = TD.list.filter(t => !t.done); tdRender(); };
+H.TD_SNAP = d => { TD.list = d.list || []; tdRender(); };
+HOST_HOOKS.push(() => { if (TD.list.length) send('TD_SNAP', { list: TD.list }); });
+tdRender();
+
+/* =====================================================================
+   SYNCED STOPWATCH
+   ===================================================================== */
+const SW = { running: false, base: 0, t0: 0, laps: [], bucket: 0 };
+const swElapsed = () => SW.base + (SW.running ? Date.now() - SW.t0 : 0);
+const swEvery = () => (parseInt($('sw-every').value, 10) || 0) * 60000;
+const swBucket = () => { const n = swEvery(); return n ? Math.floor(swElapsed() / n) : 0; };
+const swChime = () => { if ($('sw-chime').checked) chime([660], true); };
+function swStart(local, ms) {
+  if (SW.running) return; SW.base = local ? swElapsed() : ms; SW.t0 = Date.now() - (local ? 0 : Math.round(S.owd)); SW.running = true; SW.bucket = swBucket();
+  if (local) send('SW', { a: 'start', ms: SW.base }); swChime(); swRender();
+}
+function swPause(local, ms) {
+  if (!SW.running) return; const e = local ? swElapsed() : ms; SW.running = false; SW.base = e;
+  if (local) send('SW', { a: 'pause', ms: e }); swChime(); swRender();
+}
+function swLap(local, lap) {
+  if (local) { const ms = swElapsed(); if (ms < 1000) return; const prev = SW.laps.length ? SW.laps[SW.laps.length - 1].ms : 0; lap = { n: SW.laps.length + 1, ms, split: ms - prev }; send('SW', { a: 'lap', lap }); }
+  else if (!lap || SW.laps.some(l => l.n === lap.n)) return;
+  SW.laps.push(lap); histAdd('lap', 'Lap ' + lap.n + ' · ' + fmtHMS(lap.ms), { ms: lap.ms, split: lap.split }); swChime(); swRender();
+}
+function swReset(local, ms) {
+  const e = local ? swElapsed() : ms; if (e >= 30000) histAdd('session', 'Study session · ' + fmtHMS(e), { ms: e, laps: SW.laps.length });
+  SW.running = false; SW.base = 0; SW.laps = []; SW.bucket = 0; if (local) send('SW', { a: 'reset', ms: e }); swRender();
+}
+function swFinalize() { if (swElapsed() >= 30000) { histAdd('session', 'Study session · ' + fmtHMS(swElapsed()), { ms: swElapsed(), laps: SW.laps.length }); SW.running = false; SW.base = 0; SW.laps = []; } }
+H.SW = d => {
+  if (d.a === 'start') swStart(false, d.ms); else if (d.a === 'pause') swPause(false, d.ms); else if (d.a === 'lap') swLap(false, d.lap);
+  else if (d.a === 'reset') swReset(false, d.ms);
+  else if (d.a === 'snap') { SW.laps = Array.isArray(d.laps) ? d.laps : []; SW.base = d.ms || 0; SW.running = !!d.running; SW.t0 = Date.now() - Math.round(S.owd); swRender(); }
+};
+HOST_HOOKS.push(() => { if (swElapsed() > 0 || SW.laps.length) send('SW', { a: 'snap', ms: swElapsed(), running: SW.running, laps: SW.laps }); });
+function swTick() {
+  const e = swElapsed(), t = fmtHMS(e);
+  $('sw-main').textContent = t; $('sw-ms').textContent = '.' + Math.floor(e % 1000 / 100);
+  $('sw-chip').classList.toggle('hidden', !(SW.running || e > 0)); $('sw-chip-t').textContent = t;
+  const n = swEvery(); if (SW.running && n) { const b = Math.floor(e / n); if (b > SW.bucket) { SW.bucket = b; chime([523.25, 783.99], true); toast('⏱ ' + (n / 60000) + ' minutes of focus done'); } }
+}
+function swRender() {
+  const b = $('sw-toggle'); b.querySelector('span').textContent = SW.running ? 'Pause' : (swElapsed() > 0 ? 'Resume' : 'Start');
+  const ic = b.querySelector('svg, i'); if (ic) { const n = document.createElement('i'); n.setAttribute('data-lucide', SW.running ? 'pause' : 'play'); n.className = 'w-4 h-4'; ic.replaceWith(n); refreshIcons(); }
+  const host = $('sw-laps'); host.innerHTML = '';
+  if (!SW.laps.length) { const p = document.createElement('p'); p.className = 'muted text-sm'; p.textContent = 'Press Lap to drop a checkpoint. Both of you see it.'; host.appendChild(p); }
+  SW.laps.slice().reverse().forEach(l => {
+    const r = document.createElement('div'); r.className = 'hist-item flex items-center gap-3 mono text-sm';
+    r.innerHTML = '<b>#' + l.n + '</b><span style="flex:1">' + fmtHMS(l.ms) + '</span><span class="muted">+' + fmtHMS(l.split) + '</span>'; host.appendChild(r);
+  });
+  swTick();
+}
+$('sw-toggle').addEventListener('click', () => { unlockAudio(); if (SW.running) swPause(true); else swStart(true); });
+$('sw-lap').addEventListener('click', () => swLap(true)); $('sw-reset').addEventListener('click', () => { if (swElapsed() > 0 || SW.laps.length) swReset(true); });
+setInterval(swTick, 100);
+
+/* =====================================================================
+   FOCUS SOUNDSCAPES (Web Audio synth, local only)
+   ===================================================================== */
+const SND = { kind: null, cur: null, bufs: {} };
+const sndGain = () => { const v = (parseInt($('snd-vol').value, 10) || 0) / 100; return v * v * 0.6; };
+function noiseBuf(kind) {
+  if (SND.bufs[kind]) return SND.bufs[kind]; const ac = S.ac, len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  if (kind === 'brown') { let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } }
+  else if (kind === 'pink') { let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926; } }
+  else { for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+  return (SND.bufs[kind] = buf);
+}
+function sndStop() {
+  const c = SND.cur; if (!c) return; SND.cur = null; const ac = S.ac;
+  try { c.master.gain.cancelScheduledValues(ac.currentTime); c.master.gain.setTargetAtTime(0, ac.currentTime, 0.1); } catch (e) {}
+  setTimeout(() => c.nodes.forEach(n => { try { if (n.stop) n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} }), 450);
+}
+function sndStart(kind) {
+  unlockAudio(); const ac = S.ac; if (!ac) return; sndStop();
+  const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination); master.gain.setTargetAtTime(sndGain(), ac.currentTime, 0.2);
+  const nodes = [master]; const src = k => { const s = ac.createBufferSource(); s.buffer = noiseBuf(k); s.loop = true; nodes.push(s); return s; };
+  const add = n => { nodes.push(n); return n; };
+  if (kind === 'brown' || kind === 'pink') { const s = src(kind); s.connect(master); s.start(); }
+  else if (kind === 'rain') {
+    const s = src('white'), hp = add(ac.createBiquadFilter()), lp = add(ac.createBiquadFilter()), g = add(ac.createGain());
+    hp.type = 'highpass'; hp.frequency.value = 600; lp.type = 'lowpass'; lp.frequency.value = 7500; g.gain.value = 0.45;
+    s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master); s.start();
+    const lfo = add(ac.createOscillator()), lg = add(ac.createGain()); lfo.frequency.value = 0.18; lg.gain.value = 0.12; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+  } else {
+    const lp = add(ac.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 0.7; lp.connect(master);
+    [110, 164.81, 207.65, 277.18].forEach((f, i) => [-5, 5].forEach(c => { const o = add(ac.createOscillator()), g = add(ac.createGain()); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = c; g.gain.value = 0.07; o.connect(g); g.connect(lp); o.start(); }));
+    const lfo = add(ac.createOscillator()), lg = add(ac.createGain()); lfo.frequency.value = 0.07; lg.gain.value = 250; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const h = src('brown'), hg = add(ac.createGain()); hg.gain.value = 0.05; h.connect(hg); hg.connect(master); h.start();
+  }
+  SND.cur = { master, nodes };
+}
+const SND_NAMES = { rain: 'Rain', brown: 'Brown noise', pink: 'Pink noise', lofi: 'Lo-Fi drone' };
+function sndUI() {
+  $$('[data-snd]').forEach(b => b.classList.toggle('btn-primary', b.dataset.snd === SND.kind));
+  const t = $('snd-toggle'); t.querySelector('span').textContent = SND.cur ? 'Stop' : 'Play';
+  const ic = t.querySelector('svg, i'); if (ic) { const n = document.createElement('i'); n.setAttribute('data-lucide', SND.cur ? 'square' : 'play'); n.className = 'w-4 h-4'; ic.replaceWith(n); refreshIcons(); }
+  $('snd-now').textContent = SND.cur ? 'Playing: ' + SND_NAMES[SND.kind] + ' (only you hear this)' : (SND.kind ? SND_NAMES[SND.kind] + ' selected. Press Play.' : 'Pick a sound, then press Play.');
+}
+$$('[data-snd]').forEach(b => b.addEventListener('click', () => { SND.kind = b.dataset.snd; if (SND.cur) sndStart(SND.kind); sndUI(); }));
+$('snd-toggle').addEventListener('click', () => { if (SND.cur) sndStop(); else { if (!SND.kind) SND.kind = 'rain'; sndStart(SND.kind); } sndUI(); });
+$('snd-vol').addEventListener('input', () => { if (SND.cur && S.ac) SND.cur.master.gain.setTargetAtTime(sndGain(), S.ac.currentTime, 0.05); });
+
+/* =====================================================================
+   CAMERA / MIC (optional, peer-to-peer) + draggable bubbles
+   ===================================================================== */
+function callFriend(kind, stream) {
+  if (!S.peer || !S.friendPeer || !stream) return null;
+  try { const c = S.peer.call(S.friendPeer, stream, { metadata: { kind } }); c.on('error', () => {}); return c; } catch (e) { return null; }
+}
+function onCall(call) {
+  if (call.peer !== S.friendPeer) { try { call.close(); } catch (e) {} return; }
+  const kind = (call.metadata && call.metadata.kind) || 'media'; call.answer();
+  if (kind === 'cam') S.inCam = call; else S.inMedia = call;
+  call.on('stream', st => { if (kind === 'cam') attachFriendCam(st); else attachFriendMedia(st); });
+  call.on('close', () => { if (kind === 'cam') { if (S.inCam === call) detachFriendCam(); } else if (S.inMedia === call) detachFriendMedia(true); });
+  call.on('error', () => {});
+}
+function attachFriendCam(st) {
+  const v = $('friend-cam'); if (v.srcObject !== st) v.srcObject = st; v.play().catch(() => {});
+  $('bubble-friend').classList.remove('hidden'); $('f-label').textContent = S.friendName; updateFriendBadge();
+}
+function detachFriendCam() { $('friend-cam').srcObject = null; $('bubble-friend').classList.add('hidden'); S.inCam = null; }
+function updateFriendBadge() {
+  const b = $('f-badge'), parts = []; if (!S.fState.mic) parts.push('🔇'); if (!S.fState.cam) parts.push('📷✕');
+  b.textContent = parts.join(' '); b.classList.toggle('hidden', !parts.length); $('bubble-friend').classList.toggle('novid', !S.fState.cam);
+}
+H.CALLSTATE = d => { S.fState = { mic: !!d.mic, cam: !!d.cam }; if (!d.mic && !d.cam) detachFriendCam(); else updateFriendBadge(); };
+async function setMedia(wantMic, wantCam) {
+  if (S.mediaBusy) return; S.mediaBusy = true;
+  try {
+    if (S.camStream) S.camStream.getTracks().forEach(t => t.stop());
+    try { if (S.camCall) S.camCall.close(); } catch (e) {}
+    S.camStream = null; S.camCall = null; S.micOn = false; S.camOn = false;
+    if (wantMic || wantCam) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) toast('Camera and mic need HTTPS or localhost.');
+      else {
+        unlockAudio(); const gum = c => navigator.mediaDevices.getUserMedia(c);
+        const aud = { echoCancellation: true, noiseSuppression: true }, vid = { facingMode: 'user', width: { ideal: 640 } };
+        try { S.camStream = await gum({ audio: wantMic ? aud : false, video: wantCam ? vid : false }); S.micOn = wantMic; S.camOn = wantCam; }
+        catch (e) {
+          if (wantMic && wantCam) { try { S.camStream = await gum({ audio: aud }); S.micOn = true; toast('Camera unavailable. Voice only.'); } catch (e2) { toast('Mic and camera permission was denied.'); } }
+          else toast('Permission was denied.');
+        }
+      }
+    }
+    $('me-video').srcObject = S.camStream; $('bubble-me').classList.toggle('hidden', !S.camStream); $('bubble-me').classList.toggle('novid', !S.camOn);
+    $('m-av').textContent = (S.name[0] || 'Y').toUpperCase();
+    if (S.camStream && S.friendPeer) S.camCall = callFriend('cam', S.camStream);
+    send('CALLSTATE', { mic: S.micOn, cam: S.camOn }); updateCallUI();
+  } finally { S.mediaBusy = false; }
+}
+function updateCallUI() {
+  $$('[data-act="mic"]').forEach(b => { setIcon(b, S.micOn ? 'mic' : 'mic-off'); b.classList.toggle('on', S.micOn); b.title = S.micOn ? 'Mic ON (click to turn off)' : 'Mic OFF (click to turn on)'; });
+  $$('[data-act="cam"]').forEach(b => { setIcon(b, S.camOn ? 'video' : 'video-off'); b.classList.toggle('on', S.camOn); b.title = S.camOn ? 'Camera ON (click to turn off)' : 'Camera OFF (click to turn on)'; });
+  const mb = $('m-badge'), parts = []; if (S.camStream && !S.micOn) parts.push('🔇'); if (S.camStream && !S.camOn) parts.push('📷✕');
+  mb.textContent = parts.join(' '); mb.classList.toggle('hidden', !parts.length);
+}
+function makeDraggable(el) {
+  let drag = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  el.addEventListener('pointerdown', e => {
+    drag = true; const r = el.getBoundingClientRect(), pr = $('ov-root').getBoundingClientRect(); ox = r.left - pr.left; oy = r.top - pr.top; sx = e.clientX; sy = e.clientY;
+    el.style.left = ox + 'px'; el.style.top = oy + 'px'; try { el.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return; const pr = $('ov-root').getBoundingClientRect();
+    let x = ox + e.clientX - sx, y = oy + e.clientY - sy; x = Math.max(0, Math.min(pr.width - el.offsetWidth, x)); y = Math.max(0, Math.min(pr.height - el.offsetHeight, y));
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { drag = false; }));
+}
+makeDraggable($('bubble-me')); makeDraggable($('bubble-friend'));
+updateCallUI();
+
+/* =====================================================================
+   VIDEOS: YouTube (synced, ad-safe), local files, tab share
+   ===================================================================== */
+const Y = { yt: null, ready: false, pending: null, remoteLock: false, lockTimer: null, lastT: null, lastWall: 0, lastState: -1,
+  queue: [], rev: 0, cur: null, adNow: false, playedOnce: false, wantPlay: false, lastCmd: 0, layer: 'idle' };
+function parseYT(u) {
+  u = (u || '').trim(); if (!u) return null; if (/^[\w-]{11}$/.test(u)) return { id: u };
+  let url; try { url = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+  const h = url.hostname.replace(/^(www|m|music)\./, ''); let id = null;
+  if (h === 'youtu.be') id = url.pathname.slice(1).split('/')[0];
+  else if (h === 'youtube.com' || h === 'youtube-nocookie.com') { id = url.searchParams.get('v'); if (!id) { const m = url.pathname.match(/^\/(embed|shorts|live|v)\/([\w-]{11})/); if (m) id = m[2]; } }
+  else return null;
+  const list = url.searchParams.get('list');
+  if (id && /^[\w-]{11}$/.test(id)) return { id, list }; if (list) return { list }; return null;
+}
+async function fetchTitle(id) {
+  try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id)); if (!r.ok) return null; const j = await r.json(); return j.title || null; } catch (e) { return null; }
+}
+function initYT() {
+  Y.yt = new YT.Player('yt-player', { width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1 },
+    events: {
+      onReady: () => { Y.ready = true; if (Y.pending) { const p = Y.pending; Y.pending = null; if (p.list) loadListLocal(p.list); else loadVideoLocal(p.item, p.start); } },
+      onStateChange: onYTState, onError: () => toast('YouTube could not play that video (embedding may be disabled).') } });
+}
+(function waitYT() { const iv = setInterval(() => { if (window.YT && YT.Player) { clearInterval(iv); initYT(); } }, 200); })();
+function applyRemote(fn, ms) { Y.remoteLock = true; clearTimeout(Y.lockTimer); try { fn(); } catch (e) { console.warn(e); } Y.lockTimer = setTimeout(() => { Y.remoteLock = false; }, ms || 900); }
+const curPos = () => { try { return Y.yt.getCurrentTime(); } catch (e) { return 0; } };
+const owdSec = () => Math.max(0, Math.min((S.owd || 0) / 1000, 1.5));
+const markCmd = () => { Y.lastCmd = Date.now(); };
+const adopt = (rev, from) => { if (rev > Y.rev || (rev === Y.rev && from > S.uid)) { Y.rev = rev; return true; } return false; };
+const syncOK = d => Y.layer === 'yt' && Y.ready && Y.cur && !Y.adNow && d.rev === Y.rev;
+function fillTitle(it) { if (!it.title) fetchTitle(it.id).then(t => { if (t) { it.title = t; renderQueue(); } }); }
+function warnIfBlocked() {
+  setTimeout(() => { try { const st = Y.yt.getPlayerState(); if (Y.wantPlay && Y.layer === 'yt' && !Y.adNow && st !== 1 && st !== 3 && st !== 0) toast('Tap the video to start playback on your device'); } catch (e) {} }, 2800);
+}
+function inAd() {
+  try {
+    if (!Y.cur || !Y.cur.id) return false; const d = Y.yt.getVideoData ? Y.yt.getVideoData() : null, vid = d && d.video_id;
+    if (vid && vid !== Y.cur.id) return true;
+    const u = Y.yt.getVideoUrl ? Y.yt.getVideoUrl() : ''; if (u && u.indexOf('v=') > -1 && u.indexOf(Y.cur.id) < 0) return true;
+    const dur = Y.yt.getDuration ? Y.yt.getDuration() : 0;
+    if (vid === Y.cur.id && dur > 0 && !Y.cur.dur) Y.cur.dur = dur; else if (Y.cur.dur > 0 && dur > 0 && !(d && d.isLive) && Math.abs(dur - Y.cur.dur) > 1.5) return true;
+  } catch (e) {} return false;
+}
+function checkAd() {
+  const ad = inAd(); if (ad === Y.adNow) return false; Y.adNow = ad; Y.lastT = null;
+  if (ad) toast('Ad on your side. Sync paused until it ends.'); else { toast('Ad finished. Resyncing…'); send('RESYNC', { rev: Y.rev }); } return true;
+}
+function onYTState(e) {
+  if (!Y.cur) return; const st = e.data; const changed = checkAd(); if (Y.adNow || changed) return;
+  if (st === 1) Y.playedOnce = true;
+  if (st === 0) { if (Y.cur.id && (S.role === 'host' || !S.connected)) nextInQueue(); return; }
+  if (Y.remoteLock) return; const t = curPos();
+  if (st === 1) { markCmd(); send('PLAY', { rev: Y.rev, t }); } else if (st === 2 && Y.playedOnce) { markCmd(); send('PAUSE', { rev: Y.rev, t }); }
+}
+function setLayer(name) {
+  Y.layer = name; ['idle', 'yt', 'local', 'remote'].forEach(n => $('layer-' + n).classList.toggle('hidden', n !== name));
+  if (name !== 'yt' && Y.ready) { try { applyRemote(() => Y.yt.pauseVideo(), 600); } catch (e) {} }
+  if (name !== 'local') { try { $('local-video').pause(); } catch (e) {} }
+  if (name !== 'remote') { try { $('remote-video').pause(); } catch (e) {} }
+  $('btn-stop-media').classList.toggle('hidden', !S.mediaStream);
+}
+function leaveMediaForYT(initiator) {
+  if (S.mediaStream) stopMedia(true);
+  if (Y.layer === 'remote') { if (initiator) send('CTRL', { a: 'stopmedia' }); detachFriendMedia(false); }
+}
+function loadVideoLocal(item, start) {
+  Y.cur = { uid: item.uid, id: item.id, list: null, dur: 0 }; Y.playedOnce = false; Y.adNow = false; Y.lastT = null; Y.wantPlay = true; setLayer('yt'); renderQueue();
+  if (!Y.ready) { Y.pending = { item, start: start || 0 }; return; }
+  applyRemote(() => Y.yt.loadVideoById({ videoId: item.id, startSeconds: start || 0 }), 2500);
+}
+function loadListLocal(list) {
+  Y.cur = { uid: null, id: null, list, dur: 0 }; Y.playedOnce = false; Y.adNow = false; Y.lastT = null; Y.wantPlay = true; setLayer('yt'); renderQueue();
+  if (!Y.ready) { Y.pending = { list }; return; } applyRemote(() => Y.yt.loadPlaylist({ list, listType: 'playlist', index: 0 }), 2500);
+}
+function playItem(item) {
+  if (!Y.queue.some(q => q.uid === item.uid)) Y.queue.push(item);
+  Y.rev++; leaveMediaForYT(true); loadVideoLocal(item, 0); send('Q_PLAY', { uid: item.uid, id: item.id, title: item.title, rev: Y.rev });
+}
+function playList(list) { Y.rev++; leaveMediaForYT(true); loadListLocal(list); send('YT_LIST', { list, rev: Y.rev }); }
+function nextInQueue() { if (!Y.cur || !Y.cur.uid) return; const i = Y.queue.findIndex(q => q.uid === Y.cur.uid); if (i >= 0 && i + 1 < Y.queue.length) playItem(Y.queue[i + 1]); }
+function renderQueue() {
+  const q = $('queue'); q.innerHTML = '';
+  if (!Y.queue.length) { const p = document.createElement('p'); p.className = 'muted text-sm'; p.textContent = 'Nothing queued yet. Paste a link above.'; q.appendChild(p); return; }
+  Y.queue.forEach((it, i) => {
+    const row = document.createElement('div'); row.className = 'qitem' + (Y.cur && Y.cur.uid === it.uid ? ' cur' : '');
+    const n = document.createElement('span'); n.className = 'mono text-xs muted'; n.textContent = String(i + 1).padStart(2, '0');
+    const t = document.createElement('span'); t.className = 'text-sm font-semibold'; t.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; t.textContent = it.title || ('YouTube • ' + it.id);
+    row.appendChild(n); row.appendChild(t); row.addEventListener('click', () => playItem(it)); q.appendChild(row);
+  });
+}
+$('yt-play').addEventListener('click', () => submitYT(true)); $('yt-add').addEventListener('click', () => submitYT(false));
+$('yt-url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitYT(true); } });
+function submitYT(play) {
+  const p = parseYT($('yt-url').value); if (!p) { toast('That does not look like a YouTube link.'); return; }
+  unlockAudio(); $('yt-url').value = '';
+  if (p.id) {
+    const item = { uid: uidGen(), id: p.id, title: null }; fillTitle(item);
+    if (play || !Y.cur || Y.layer !== 'yt') playItem(item); else { Y.queue.push(item); send('Q_ADD', { uid: item.uid, id: item.id, title: null }); renderQueue(); toast('Added to queue'); }
+  } else if (p.list) playList(p.list);
+}
+function friendStartedVideo() { if (S.tab !== 'media') { if (S.mode === 'watch') setTab('media'); else toast(S.friendName + ' started a video. Open the Videos tab to watch.', true); } }
+H.Q_ADD = d => { if (!Y.queue.some(q => q.uid === d.uid)) { const it = { uid: d.uid, id: d.id, title: d.title || null }; Y.queue.push(it); fillTitle(it); renderQueue(); } };
+H.Q_PLAY = (d, from) => {
+  if (!adopt(d.rev, from)) return; let it = Y.queue.find(q => q.uid === d.uid);
+  if (!it) { it = { uid: d.uid, id: d.id, title: d.title || null }; Y.queue.push(it); fillTitle(it); }
+  leaveMediaForYT(false); loadVideoLocal(it, 0); friendStartedVideo();
+};
+H.YT_LIST = (d, from) => { if (!adopt(d.rev, from)) return; leaveMediaForYT(false); loadListLocal(d.list); friendStartedVideo(); };
+H.PLAY = d => { if (!syncOK(d)) return; Y.wantPlay = true; applyRemote(() => { const exp = d.t + owdSec(); if (Math.abs(Y.yt.getCurrentTime() - exp) > 0.4) Y.yt.seekTo(exp, true); Y.yt.playVideo(); }, 1500); warnIfBlocked(); };
+H.PAUSE = d => { if (!syncOK(d)) return; Y.wantPlay = false; applyRemote(() => { Y.yt.pauseVideo(); if (Math.abs(Y.yt.getCurrentTime() - d.t) > 0.3) Y.yt.seekTo(d.t, true); }, 1500); };
+H.SEEK = d => { if (!syncOK(d)) return; applyRemote(() => { const playing = Y.yt.getPlayerState() === 1; Y.yt.seekTo(d.t + (playing ? owdSec() : 0), true); }, 1200); };
+function applyPos(d, forced) {
+  if (Y.layer !== 'yt' || !Y.ready || !Y.cur || Y.adNow || d.rev !== Y.rev) return;
+  if (!forced && (S.role === 'host' || Date.now() - Y.lastCmd < 2500)) return;
+  applyRemote(() => {
+    const st = Y.yt.getPlayerState(), cur = Y.yt.getCurrentTime(), exp = d.p ? d.t + owdSec() : d.t;
+    if (d.p && st !== 1 && st !== 3) { Y.wantPlay = true; Y.yt.playVideo(); } else if (!d.p && st === 1) { Y.wantPlay = false; Y.yt.pauseVideo(); }
+    if (Math.abs(cur - exp) > 0.4) Y.yt.seekTo(exp, true);
+  }, forced ? 1500 : 600);
+}
+H.HB = d => applyPos(d, false); H.POS = d => applyPos(d, true);
+H.RESYNC = d => { if (Y.layer === 'yt' && Y.ready && Y.cur && !Y.adNow && d.rev === Y.rev) { let p = false; try { p = Y.yt.getPlayerState() === 1; } catch (e) {} send('POS', { rev: Y.rev, t: curPos(), p }); } };
+H.YT_STATE = d => {
+  if (S.role === 'host') return; Y.queue = (d.queue || []).map(q => ({ uid: q.uid, id: q.id, title: q.title })); if (typeof d.rev === 'number' && d.rev > Y.rev) Y.rev = d.rev; renderQueue();
+  if (d.layer === 'yt' && d.cur) { const it = Y.queue.find(q => q.uid === d.cur); if (it) { loadVideoLocal(it, d.t || 0); if (!d.p) setTimeout(() => { if (Y.ready) applyRemote(() => Y.yt.pauseVideo(), 1200); }, 2800); } }
+};
+HOST_HOOKS.push(() => {
+  let t = 0, p = false; if (Y.ready && Y.layer === 'yt' && Y.cur) { t = curPos(); try { p = Y.yt.getPlayerState() === 1; } catch (e) {} }
+  if (Y.queue.length) send('YT_STATE', { queue: Y.queue.map(q => ({ uid: q.uid, id: q.id, title: q.title })), cur: Y.cur ? Y.cur.uid : null, rev: Y.rev, t, p, layer: Y.layer });
+});
+let hbTick = 0;
+function heartbeat() {
+  if (S.role !== 'host' || !S.connected || Y.layer !== 'yt' || !Y.ready || !Y.cur || Y.adNow) return;
+  let playing = false; try { playing = Y.yt.getPlayerState() === 1; } catch (e) { return; }
+  hbTick++; if (!playing && hbTick % 3) return; send('HB', { rev: Y.rev, t: curPos(), p: playing });
+}
+setInterval(() => {
+  if (!Y.ready || Y.layer !== 'yt' || !Y.cur) { Y.lastT = null; return; } checkAd();
+  if (Y.adNow || Y.remoteLock) { Y.lastT = null; return; }
+  let st, t; try { st = Y.yt.getPlayerState(); t = Y.yt.getCurrentTime(); } catch (e) { return; } if (st === 3) { Y.lastT = null; return; }
+  const now = Date.now();
+  if (Y.lastT != null) { const exp = Y.lastT + (Y.lastState === 1 ? (now - Y.lastWall) / 1000 : 0); if (Math.abs(t - exp) > 1.5) { markCmd(); send('SEEK', { rev: Y.rev, t }); } }
+  Y.lastT = t; Y.lastWall = now; Y.lastState = st;
+}, 500);
+
+/* ---- received streams (friend's local file or tab) ---- */
+function attachFriendMedia(st) {
+  const rv = $('remote-video'); if (rv.srcObject !== st) rv.srcObject = st; rv.muted = false; setLayer('remote');
+  $('remote-label').textContent = 'Watching ' + S.friendName + "'s stream"; rv.play().catch(() => toast('Tap the video to start playback')); $('btn-stop-media').classList.add('hidden');
+  if (S.tab !== 'media') { if (S.mode === 'watch') setTab('media'); else toast(S.friendName + ' is sharing a stream. Open the Videos tab.', true); }
+}
+function detachFriendMedia(notify) { $('remote-video').srcObject = null; S.inMedia = null; if (Y.layer === 'remote') setLayer('idle'); if (notify) toast('Stream ended'); }
+$('remote-video').addEventListener('click', () => { const v = $('remote-video'); if (v.paused) v.play().catch(() => {}); });
+$('btn-remote-toggle').addEventListener('click', () => { send('CTRL', { a: 'toggle' }); const v = $('remote-video'); if (v.paused) v.play().catch(() => {}); });
+H.CTRL = d => {
+  if (d.a === 'toggle' && Y.layer === 'local') { const v = $('local-video'); if (v.paused) v.play().catch(() => {}); else v.pause(); }
+  else if (d.a === 'stopmedia' && S.mediaStream) stopMedia(true);
+};
+H.MEDIA_STOP = () => detachFriendMedia(true);
+
+/* ---- sending a local file ---- */
+function stopMedia(notify) {
+  if (S.mediaStream) { try { if (!S.mediaIsFile) S.mediaStream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+  try { if (S.mediaCall) S.mediaCall.close(); } catch (e) {}
+  const had = !!S.mediaStream; S.mediaStream = null; S.mediaCall = null;
+  const lv = $('local-video'); lv.onloadedmetadata = null; lv.onplaying = null; try { lv.pause(); } catch (e) {} lv.removeAttribute('src'); lv.srcObject = null; try { lv.load(); } catch (e) {}
+  if (S.localURL) { URL.revokeObjectURL(S.localURL); S.localURL = null; } S.mediaIsFile = false; $('audio-art').classList.add('hidden');
+  if (notify && had) send('MEDIA_STOP'); if (Y.layer === 'local') setLayer('idle'); $('btn-stop-media').classList.add('hidden');
+}
+function loadLocalFile(file) {
+  if (!file) return; unlockAudio();
+  const isAudio = /^audio\//.test(file.type) || /\.(mp3|wav|m4a|ogg)$/i.test(file.name);
+  if (!(/^(video|audio)\//.test(file.type) || /\.(mp4|webm|mkv|mp3|wav|m4a|ogg|mov|m4v)$/i.test(file.name))) { toast('Unsupported file type'); return; }
+  stopMedia(true); S.mediaIsFile = true; S.localURL = URL.createObjectURL(file);
+  const lv = $('local-video'); lv.muted = false; lv.controls = true; lv.src = S.localURL; setLayer('local'); $('audio-art').classList.toggle('hidden', !isAudio);
+  if (S.tab !== 'media') setTab('media');
+  const start = () => {
+    if (S.mediaStream) return; let st = null;
+    try { st = lv.captureStream ? lv.captureStream() : (lv.mozCaptureStream ? lv.mozCaptureStream() : null); } catch (e) { st = null; }
+    if (!st) { toast('This browser cannot stream local files. Use desktop Chrome, Edge or Firefox.'); return; } if (!st.getTracks().length) return;
+    S.mediaStream = st; S.mediaCall = callFriend('media', st); $('btn-stop-media').classList.remove('hidden');
+    if (!S.friendPeer) toast('Waiting for your friend. They will receive the stream when they join.');
+  };
+  lv.onloadedmetadata = start; lv.onplaying = start; lv.load(); toast('Loaded “' + file.name.slice(0, 40) + '”. Press play to start sharing.');
+}
+$('file-input').addEventListener('change', e => { loadLocalFile(e.target.files[0]); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (S.role && S.tab === 'media') { $('drop-hint').classList.remove('hidden'); $('drop-zone').classList.add('drag'); } }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) { $('drop-hint').classList.add('hidden'); $('drop-zone').classList.remove('drag'); } }));
+document.addEventListener('drop', e => { e.preventDefault(); if (!S.role || S.tab !== 'media') return; const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadLocalFile(f); });
+
+/* ---- share app tab ---- */
+const canShareTab = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+function setupCanShare() { if (!canShareTab()) $('tab-share').classList.add('hidden'); }
+async function startShare() {
+  if (!canShareTab()) { toast('Tab sharing is not supported on this device.'); return; } unlockAudio();
+  let st; try { st = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); } catch (e) { return; }
+  stopMedia(true); S.mediaIsFile = false; S.mediaStream = st; const lv = $('local-video'); lv.srcObject = st; lv.muted = true; lv.controls = false; setLayer('local'); lv.play().catch(() => {});
+  S.mediaCall = callFriend('media', st); $('btn-stop-media').classList.remove('hidden');
+  st.getVideoTracks()[0].addEventListener('ended', () => { stopMedia(true); toast('Sharing stopped'); });
+  if (!st.getAudioTracks().length) toast('No audio captured. Tick “Share tab audio” in the picker.');
+}
+$('btn-share').addEventListener('click', startShare); $('btn-stop-media').addEventListener('click', () => stopMedia(true));
+$$('[data-src]').forEach(b => b.addEventListener('click', () => { $$('[data-src]').forEach(x => x.classList.toggle('active', x === b)); ['yt', 'file', 'share'].forEach(n => $('src-' + n).classList.toggle('hidden', n !== b.dataset.src)); }));
+
+/* ================= init ================= */
+renderQueue(); renderHistory(); swRender(); fcRender(); sndUI(); refreshIcons();
+</script>
+</body>
+</html>
